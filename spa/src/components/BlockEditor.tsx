@@ -127,15 +127,25 @@ export function BlockEditor({ noteId, boardId }: Props) {
     setFlat(all);
   };
 
-  // Initial load on note open.
-  useEffect(() => { refresh(); }, [noteId]);
+  // `loaded` gates the auto-create-empty-block effect so it never fires before
+  // we have a confirmed answer from the server. Without this gate, the initial
+  // `roots: []` state from useState would trigger an auto-create concurrently
+  // with the first refresh — sometimes injecting a stray empty block ahead of
+  // the real ones, sometimes losing them entirely depending on which write
+  // landed last.
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    setLoaded(false);
+    refresh().then(() => setLoaded(true)).catch(() => setLoaded(true));
+  }, [noteId]);
 
   // Logseq-style: a note is never empty — there's always at least one block to type into.
-  // Whenever the tree drops to 0 roots (initial load OR after the user deletes everything),
-  // synthesize an empty first block. Guarded by a "creating" flag to avoid concurrent
-  // creates if the deps trigger twice in a row.
+  // After the first load confirms zero blocks (or after the user deletes everything),
+  // synthesize an empty first block.
   const creatingFirstBlock = useRef(false);
   useEffect(() => {
+    if (!loaded) return;
     if (roots.length !== 0) return;
     if (!noteId || !boardId) return;
     if (creatingFirstBlock.current) return;
@@ -156,7 +166,7 @@ export function BlockEditor({ noteId, boardId }: Props) {
         creatingFirstBlock.current = false;
       }
     })();
-  }, [roots.length, noteId, boardId]);
+  }, [loaded, roots.length, noteId, boardId]);
 
   useEffect(() => {
     const off = api.connectWs((evt) => {
