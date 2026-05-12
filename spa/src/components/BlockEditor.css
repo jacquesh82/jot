@@ -94,3 +94,12 @@
 .link-autocomplete button { display: block; width: 100%; background: transparent; border: none; color: inherit; text-align: left; padding: 4px 10px; border-radius: 4px; cursor: pointer; font: inherit; }
 .link-autocomplete button.active, .link-autocomplete button:hover { background: rgba(255,255,255,0.08); }
 .ac-empty { color: var(--muted, #888); padding: 4px 10px; }
+
+.backlinks-section { margin-top: 24px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 12px; }
+.backlinks-header { background: transparent; border: none; color: var(--muted, #888); font: inherit; cursor: pointer; padding: 4px 0; }
+.backlinks-body { padding: 8px 0; }
+.backlinks-group { margin-bottom: 12px; }
+.backlinks-note { background: transparent; border: none; color: var(--accent, #4af); cursor: pointer; padding: 2px 0; font: inherit; }
+.backlinks-group ul { margin: 4px 0 0 18px; padding: 0; }
+.backlinks-group li { color: var(--text, inherit); padding: 2px 0; }
+.backlinks-empty { color: var(--muted, #888); padding: 8px 0; }

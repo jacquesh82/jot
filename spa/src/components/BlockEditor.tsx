@@ -13,6 +13,7 @@ import { renderBlockHtml } from "../blocks/render";
 import { makeClickHandler } from "../blocks/clickHandler";
 import { titleIndexVersion } from "../blocks/titleIndex";
 import { LinkAutocomplete, type Trigger as AutocompleteTrigger } from "./LinkAutocomplete";
+import { BacklinksSection } from "./BacklinksSection";
 import "./BlockEditor.css";
 
 function caretOffset(root: HTMLElement, sel: Selection): number {
@@ -366,6 +367,7 @@ export function BlockEditor({ noteId, boardId }: Props) {
       }}>
         {roots.length === 0 ? <p class="block-empty">{t("block.empty")}</p> : roots.map(r => renderNode(r))}
       </div>
+      <BacklinksSection noteId={noteId} />
       {autocomplete && (
         <LinkAutocomplete
           trigger={autocomplete.trigger}

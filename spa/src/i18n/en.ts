@@ -159,4 +159,8 @@ export const en: Record<string, string> = {
   "block.type.quote": "Quote",
   "block.type.code": "Code block",
   "block.type.divider": "Divider",
+
+  // Backlinks
+  "backlinks.linked": "Linked references",
+  "backlinks.empty": "No references yet.",
 };
