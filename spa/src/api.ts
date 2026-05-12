@@ -590,6 +590,12 @@ export async function fetchTitleRows(): Promise<ServerTitleRow[]> {
   return r.json();
 }
 
+export async function openJournal(date: string): Promise<{ note_id: string; board_id: string; journal_date: string; created: boolean }> {
+  const r = await authedFetch(`${BASE}/journal`, { method: "POST", body: JSON.stringify({ date }) });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
 export async function createPage(args: {
   title_b64: string;
   plaintext_title_lc: string;

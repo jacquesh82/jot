@@ -55,6 +55,55 @@ impl Db {
         Ok(board)
     }
 
+    /// Returns the user's "Journal" board, creating it if none exists.
+    pub async fn find_or_create_journal_board(
+        &self,
+        identity_id: Uuid,
+    ) -> Result<Board, StorageError> {
+        if let Some(row) = sqlx::query(
+            "SELECT id, identity_id, name, position, created_at
+             FROM boards WHERE identity_id = ? AND board_kind = 'journal' LIMIT 1",
+        )
+        .bind(identity_id.to_string())
+        .fetch_optional(&self.0)
+        .await?
+        {
+            let id: String = row.get("id");
+            let identity_id_str: String = row.get("identity_id");
+            let name: String = row.get("name");
+            let position: i32 = row.get("position");
+            let created_at: String = row.get("created_at");
+            return Ok(Board {
+                id: Uuid::parse_str(&id).unwrap(),
+                identity_id: Uuid::parse_str(&identity_id_str).unwrap(),
+                name,
+                position,
+                created_at: chrono::DateTime::parse_from_rfc3339(&created_at)
+                    .unwrap()
+                    .with_timezone(&Utc),
+            });
+        }
+        let board = Board {
+            id: Uuid::new_v4(),
+            identity_id,
+            name: "Journal".to_string(),
+            position: -2,
+            created_at: Utc::now(),
+        };
+        sqlx::query(
+            "INSERT INTO boards (id, identity_id, name, position, created_at, board_kind)
+             VALUES (?, ?, ?, ?, ?, 'journal')",
+        )
+        .bind(board.id.to_string())
+        .bind(board.identity_id.to_string())
+        .bind(&board.name)
+        .bind(board.position)
+        .bind(board.created_at.to_rfc3339())
+        .execute(&self.0)
+        .await?;
+        Ok(board)
+    }
+
     pub async fn board_kind(&self, board_id: Uuid) -> Result<String, StorageError> {
         let row = sqlx::query("SELECT board_kind FROM boards WHERE id = ?")
             .bind(board_id.to_string())
@@ -94,5 +143,15 @@ mod tests {
         let b = db.find_or_create_pages_board(identity).await.unwrap();
         assert_eq!(a.id, b.id);
         assert_eq!(db.board_kind(a.id).await.unwrap(), "pages");
+    }
+
+    #[tokio::test]
+    async fn journal_board_idempotent() {
+        let db = test_db().await;
+        let identity = seed_identity(&db).await;
+        let a = db.find_or_create_journal_board(identity).await.unwrap();
+        let b = db.find_or_create_journal_board(identity).await.unwrap();
+        assert_eq!(a.id, b.id);
+        assert_eq!(db.board_kind(a.id).await.unwrap(), "journal");
     }
 }

@@ -9,6 +9,7 @@ pub mod export;
 pub mod health;
 pub mod identity;
 pub mod invites;
+pub mod journal;
 pub mod link;
 pub mod notes;
 pub mod pages;
@@ -55,6 +56,7 @@ pub fn build(state: AppState) -> Router {
         .route("/notes", get(notes::list_notes).post(notes::create_note))
         .route("/notes/titles", get(pages::list_titles))
         .route("/pages", post(pages::create_page))
+        .route("/journal", post(journal::open_journal))
         .route("/links/reconcile-title", post(pages::reconcile_title))
         .route("/notes/shared", get(shares::get_shared_with_me))
         .route("/notes/legacy-text", get(notes::list_legacy_text_notes))

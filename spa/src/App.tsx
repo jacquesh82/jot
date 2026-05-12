@@ -7,27 +7,26 @@ import { StatsPage } from "./components/StatsPage";
 import { SharedNotesPage } from "./components/SharedNotesPage";
 import { DeviceRegister } from "./components/DeviceRegister";
 import { TagPage } from "./components/TagPage";
-import { TimelinePage } from "./components/TimelinePage";
-import { Folder } from "lucide-react";
-import { t } from "./i18n";
+import { JournalPage } from "./components/JournalPage";
 import { loadAll as loadTitleIndex } from "./blocks/titleIndex";
 
-type RouteView = "home" | "board" | "shared-board" | "devices" | "stats" | "whoami" | "shared" | "register" | "tag" | "timeline";
-interface Route { view: RouteView; boardId?: string; tagName?: string }
+type RouteView = "journal" | "board" | "shared-board" | "devices" | "stats" | "whoami" | "shared" | "register" | "tag";
+interface Route { view: RouteView; boardId?: string; tagName?: string; journalDate?: string }
 
 function parseHash(): Route {
   const h = location.hash.replace(/^#\/?/, "");
-  if (!h || h === "") return { view: "home" };
   if (h === "register") return { view: "register" };
   if (h === "devices")  return { view: "devices" };
   if (h === "stats")    return { view: "stats" };
   if (h === "whoami")   return { view: "whoami" };
   if (h === "shared")   return { view: "shared" };
-  if (h === "timeline") return { view: "timeline" };
+  if (h === "journal") return { view: "journal" };
+  const m = h.match(/^journal\/(\d{4}-\d{2}-\d{2})$/);
+  if (m) return { view: "journal", journalDate: m[1] };
   if (h.startsWith("board/")) return { view: "board", boardId: h.slice(6) };
   if (h.startsWith("shared-board/")) return { view: "shared-board", boardId: h.slice(13) };
   if (h.startsWith("tag/")) return { view: "tag", tagName: decodeURIComponent(h.slice(4)) };
-  return { view: "home" };
+  return { view: "journal" };
 }
 
 function activeRouteKey(route: Route): string {
@@ -78,13 +77,8 @@ export function App() {
         <SharedNotesPage />
       ) : route.view === "tag" && route.tagName ? (
         <TagPage name={route.tagName} />
-      ) : route.view === "timeline" ? (
-        <TimelinePage />
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "60%", gap: "0.75rem", color: "var(--text-muted)" }}>
-          <Folder size={40} strokeWidth={1} />
-          <p style={{ fontSize: "0.9rem" }}>{t("app.selectBoard")}</p>
-        </div>
+        <JournalPage date={route.journalDate} />
       )}
     </Layout>
   );

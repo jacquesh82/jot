@@ -177,8 +177,15 @@ export const es: Record<string, string> = {
   "settings.embeddings.warning": "Activar esto envía el texto plano de los bloques al servidor para embeddings. Los cuerpos y títulos siguen cifrados E2E en reposo. ¿Continuar?",
   "settings.embeddings.indexed": "bloques indexados",
 
-  // Timeline
+  // Timeline (legacy)
   "timeline.title": "Cronología",
   "timeline.empty": "Aún sin actividad.",
   "timeline.loading": "Cargando…",
+
+  // Journal
+  "journal.title": "Diario",
+  "journal.prev": "Día anterior",
+  "journal.next": "Día siguiente",
+  "journal.today": "Hoy",
+  "journal.loading": "Cargando…",
 };

@@ -177,8 +177,15 @@ export const en: Record<string, string> = {
   "settings.embeddings.warning": "Enabling this sends block plaintexts to the server for embedding. Block bodies and titles remain E2E-encrypted at rest. Continue?",
   "settings.embeddings.indexed": "blocks indexed",
 
-  // Timeline
+  // Timeline (legacy)
   "timeline.title": "Timeline",
   "timeline.empty": "No activity yet.",
   "timeline.loading": "Loading…",
+
+  // Journal
+  "journal.title": "Journal",
+  "journal.prev": "Previous day",
+  "journal.next": "Next day",
+  "journal.today": "Today",
+  "journal.loading": "Loading…",
 };

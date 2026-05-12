@@ -97,7 +97,7 @@ export function Sidebar({ activeRoute }: Props) {
   }
 
   const nav = [
-    { href: "#/timeline", icon: <Calendar size={15} />, label: t("timeline.title"),  key: "timeline" },
+    { href: "#/journal", icon: <Calendar size={15} />, label: t("journal.title"),  key: "journal" },
     { href: "#/shared",  icon: <Share2 size={15} />,   label: t("sidebar.shared"),   key: "shared"  },
     { href: "#/devices", icon: <Monitor size={15} />,  label: t("sidebar.devices"),  key: "devices" },
     { href: "#/stats",   icon: <BarChart2 size={15} />, label: t("sidebar.stats"),   key: "stats"   },

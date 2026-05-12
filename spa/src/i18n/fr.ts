@@ -177,8 +177,15 @@ export const fr: Record<string, string> = {
   "settings.embeddings.warning": "Activer cette option envoie le contenu en clair des blocs au serveur pour les embeddings. Le corps des blocs et les titres restent chiffrés E2E au repos. Continuer ?",
   "settings.embeddings.indexed": "blocs indexés",
 
-  // Timeline
+  // Timeline (legacy)
   "timeline.title": "Chronologie",
   "timeline.empty": "Aucune activité pour l'instant.",
   "timeline.loading": "Chargement…",
+
+  // Journal
+  "journal.title": "Journal",
+  "journal.prev": "Jour précédent",
+  "journal.next": "Jour suivant",
+  "journal.today": "Aujourd'hui",
+  "journal.loading": "Chargement…",
 };
