@@ -10,6 +10,7 @@ import { TagPage } from "./components/TagPage";
 import { JournalPage } from "./components/JournalPage";
 import { LibraryPage } from "./components/LibraryPage";
 import { NoteEditor } from "./components/NoteEditor";
+import { selectedNoteId } from "./selectedNote";
 import { loadAll as loadTitleIndex } from "./blocks/titleIndex";
 
 type RouteView = "journal" | "library" | "board" | "shared-board" | "devices" | "stats" | "whoami" | "shared" | "register" | "tag";
@@ -41,6 +42,12 @@ function activeRouteKey(route: Route): string {
 
 export function App() {
   const [route, setRoute] = useState<Route>(parseHash);
+  const [openNoteId, setOpenNoteId] = useState<string | null>(selectedNoteId.value);
+
+  useEffect(() => {
+    const off = selectedNoteId.subscribe((v) => setOpenNoteId(v));
+    return () => off();
+  }, []);
 
   useEffect(() => {
     const onChange = () => setRoute(parseHash());
@@ -66,7 +73,9 @@ export function App() {
 
   return (
     <Layout activeRoute={activeRouteKey(route)}>
-      {route.view === "board" && route.boardId ? (
+      {openNoteId ? (
+        <NoteEditor />
+      ) : route.view === "board" && route.boardId ? (
         <NoteList boardId={route.boardId} />
       ) : route.view === "shared-board" && route.boardId ? (
         <NoteList boardId={route.boardId} readOnly />
@@ -85,8 +94,6 @@ export function App() {
       ) : (
         <JournalPage date={route.journalDate} />
       )}
-      {/* Note editor side-panel — mounted globally so any view can open a note. */}
-      <NoteEditor />
     </Layout>
   );
 }
