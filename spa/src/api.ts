@@ -574,3 +574,37 @@ export async function setNoteSchemaVersion(noteId: string, schema_version: numbe
   });
   if (!r.ok) throw new Error(await r.text());
 }
+
+// ─── Title index / pages / link reconciliation ───────────────────────────────
+
+export interface ServerTitleRow {
+  id: string;
+  board_id: string;
+  title_b64?: string | null;
+  updated_at: string;
+}
+
+export async function fetchTitleRows(): Promise<ServerTitleRow[]> {
+  const r = await authedFetch(`${BASE}/notes/titles`);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+export async function createPage(args: {
+  title_b64: string;
+  plaintext_title_lc: string;
+  note_id?: string;
+  blob_key?: string;
+}): Promise<{ note_id: string; board_id: string; created: boolean; reconciled: number }> {
+  const r = await authedFetch(`${BASE}/pages`, { method: "POST", body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+export async function reconcileTitle(title: string, note_id: string): Promise<{ reconciled: number }> {
+  const r = await authedFetch(`${BASE}/links/reconcile-title`, {
+    method: "POST", body: JSON.stringify({ title, note_id }),
+  });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}

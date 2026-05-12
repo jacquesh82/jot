@@ -8,6 +8,7 @@ import { SharedNotesPage } from "./components/SharedNotesPage";
 import { DeviceRegister } from "./components/DeviceRegister";
 import { Folder } from "lucide-react";
 import { t } from "./i18n";
+import { loadAll as loadTitleIndex } from "./blocks/titleIndex";
 
 type RouteView = "home" | "board" | "shared-board" | "devices" | "stats" | "whoami" | "shared" | "register";
 interface Route { view: RouteView; boardId?: string }
@@ -45,6 +46,12 @@ export function App() {
       location.hash = "#/register";
     }
   }, [route]);
+
+  useEffect(() => {
+    if (localStorage.getItem("token")) {
+      loadTitleIndex().catch((e) => console.warn("title index load failed", e));
+    }
+  }, []);
 
   if (route.view === "register" || !localStorage.getItem("token")) {
     return <DeviceRegister />;
