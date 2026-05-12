@@ -435,20 +435,63 @@ export async function getSharedWithMe(): Promise<SharedNote[]> {
 
 // ─── WebSocket ────────────────────────────────────────────────────────────────
 
-export function connectWs(onEvent: (e: WsEvent) => void): () => void {
-  const proto = location.protocol === "https:" ? "wss" : "ws";
-  let ws: WebSocket;
-  let delay = 1000;
-  let stopped = false;
+// ─── Shared WebSocket (singleton with pub-sub) ───────────────────────────────
+// We previously opened a fresh WS per component that needed events. Components
+// mounting and unmounting quickly (navigating between pages) caused a flurry of
+// open-then-immediately-close sockets that produced "connection interrupted"
+// warnings in the browser. Now there's a single WS for the whole app, and
+// `connectWs` just attaches a listener.
 
-  function connect() {
-    ws = new WebSocket(`${proto}://${location.host}/ws?token=${encodeURIComponent(token())}`);
-    ws.onmessage = (e) => { try { onEvent(JSON.parse(e.data as string)); } catch {} };
-    ws.onclose   = () => { if (!stopped) setTimeout(connect, Math.min((delay *= 2), 30000)); };
-    ws.onerror   = () => ws.close();
+let _ws: WebSocket | null = null;
+let _wsToken: string | null = null;
+let _wsDelay = 1000;
+let _wsStopped = false;
+const _wsListeners = new Set<(e: WsEvent) => void>();
+
+function ensureWs(): void {
+  const tk = token();
+  if (!tk) return;
+  // Token rotated or first connect: drop the old socket.
+  if (_ws && _wsToken !== tk) {
+    _wsStopped = true;
+    try { _ws.close(); } catch {}
+    _ws = null;
   }
-  connect();
-  return () => { stopped = true; ws.close(); };
+  if (_ws && (_ws.readyState === WebSocket.OPEN || _ws.readyState === WebSocket.CONNECTING)) {
+    return;
+  }
+  _wsStopped = false;
+  _wsToken = tk;
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  const sock = new WebSocket(`${proto}://${location.host}/ws?token=${encodeURIComponent(tk)}`);
+  _ws = sock;
+  sock.onopen = () => { _wsDelay = 1000; };
+  sock.onmessage = (e) => {
+    try {
+      const evt: WsEvent = JSON.parse(e.data as string);
+      _wsListeners.forEach((fn) => { try { fn(evt); } catch {} });
+    } catch { /* malformed frame */ }
+  };
+  sock.onerror = () => { try { sock.close(); } catch {} };
+  sock.onclose = () => {
+    _ws = null;
+    if (!_wsStopped && _wsListeners.size > 0) {
+      setTimeout(ensureWs, Math.min((_wsDelay *= 2), 30000));
+    }
+  };
+}
+
+export function connectWs(onEvent: (e: WsEvent) => void): () => void {
+  _wsListeners.add(onEvent);
+  ensureWs();
+  return () => {
+    _wsListeners.delete(onEvent);
+    if (_wsListeners.size === 0 && _ws) {
+      _wsStopped = true;
+      try { _ws.close(); } catch {}
+      _ws = null;
+    }
+  };
 }
 
 // ─── JWT helpers ──────────────────────────────────────────────────────────────
