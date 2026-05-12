@@ -138,7 +138,10 @@ export function BlockEditor({ noteId, boardId }: Props) {
   useEffect(() => {
     setLoaded(false);
     refresh().then(() => setLoaded(true)).catch(() => setLoaded(true));
-  }, [noteId]);
+    // Depend on BOTH noteId and boardId: decrypting blocks requires the right DEK,
+    // which is derived from the pair. Switching pages can update them in two
+    // separate renders; re-run the load whenever either changes.
+  }, [noteId, boardId]);
 
   // Logseq-style: a note is never empty — there's always at least one block to type into.
   // After the first load confirms zero blocks (or after the user deletes everything),

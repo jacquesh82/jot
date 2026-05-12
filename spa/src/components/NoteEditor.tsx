@@ -76,6 +76,12 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props = {}) {
     setLoadError(null);
     setShowSharing(false);
     setShareError(null);
+    // Reset boardId + schemaVersion so BlockEditor doesn't mount with the previous
+    // note's (boardId, noteId) pair while we're still fetching the new meta —
+    // that mismatch caused all blocks to decrypt to empty strings.
+    setBoardId(null);
+    setSchemaVersion(0);
+    setHeaderTitle("");
     load(noteId);
   }, [noteId]);
 
