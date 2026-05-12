@@ -4,14 +4,15 @@ import { toast } from "../toast";
 import {
   fetchNotes, createNote, deleteNote, connectWs,
   fetchBoardShares, shareBoardWith, revokeBoardShare,
-  getRecentContacts,
+  getRecentContacts, patchNoteTitle,
   type Note, type WsEvent, type BoardShareEntry, type IdentityInfo,
 } from "../api";
 import { notesView } from "../viewMode";
 import { selectedNoteId } from "../selectedNote";
 import { refreshSidebar } from "../sidebarRefresh";
 import { NoteEditor } from "./NoteEditor";
-import { decryptBlock } from "../blocks/crypto";
+import { decryptBlock, encryptBlock } from "../blocks/crypto";
+import { applyLocalChange as applyTitleChange } from "../blocks/titleIndex";
 import { t } from "../i18n";
 
 interface Props { boardId: string; readOnly?: boolean }
@@ -64,10 +65,18 @@ export function NoteList({ boardId, readOnly = false }: Props) {
 
   async function handleAdd(e: Event) {
     e.preventDefault();
-    if (!newText.trim()) return;
+    const titleText = newText.trim();
+    if (!titleText) return;
     setBusy(true);
     try {
-      const { id } = await createNote(boardId, newText.trim());
+      // The "New note…" input now sets the note's TITLE rather than its content.
+      // We create an empty note, then PATCH the encrypted title.
+      const { id } = await createNote(boardId, "");
+      try {
+        const ct = await encryptBlock(boardId, id, titleText);
+        await patchNoteTitle(id, ct);
+        applyTitleChange(id, titleText, boardId);
+      } catch (err) { console.warn("title encrypt/save failed", err); }
       setNewText("");
       await load();
       selectedNoteId.value = id;

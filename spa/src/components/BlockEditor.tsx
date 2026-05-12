@@ -229,7 +229,13 @@ export function BlockEditor({ noteId, boardId }: Props) {
     blocks: flat,
     activeIdx: Math.max(0, flat.findIndex(b => b.id === active)),
     refresh,
-    setActive: (id: string) => { setActive(id); focusBlock(id); },
+    setActive: (id: string) => {
+      // editingBlockId must flip BEFORE focusBlock fires its rAF, otherwise the
+      // target .block-content has contentEditable={false} and can't receive focus.
+      setActive(id);
+      setEditingBlockId(id);
+      focusBlock(id);
+    },
     undoStack,
   });
 
