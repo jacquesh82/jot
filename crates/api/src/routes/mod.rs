@@ -10,6 +10,7 @@ pub mod identity;
 pub mod invites;
 pub mod link;
 pub mod notes;
+pub mod pages;
 pub mod register;
 pub mod shares;
 pub mod spa;
@@ -50,6 +51,9 @@ pub fn build(state: AppState) -> Router {
         .route("/identity/contacts", get(identity::get_recent_contacts))
         .route("/identity/lookup/:name", get(identity::lookup_by_name))
         .route("/notes", get(notes::list_notes).post(notes::create_note))
+        .route("/notes/titles", get(pages::list_titles))
+        .route("/pages", post(pages::create_page))
+        .route("/links/reconcile-title", post(pages::reconcile_title))
         .route("/notes/shared", get(shares::get_shared_with_me))
         .route("/notes/legacy-text", get(notes::list_legacy_text_notes))
         .route(

@@ -13,6 +13,7 @@ pub enum WsEvent {
     BlockUpdated { note_id: String, block_id: String },
     BlockMoved { note_id: String, block_id: String },
     BlockDeleted { note_id: String, block_id: String },
+    PageResolved { title: String, note_id: String },
 }
 
 #[derive(Clone)]
