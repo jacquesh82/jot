@@ -363,7 +363,8 @@ export function BlockEditor({ noteId, boardId }: Props) {
             setAutocomplete(null);
           }}
           onMouseDown={(ev) => {
-            if ((ev.target as HTMLElement).closest("a")) return; // clicks on links navigate
+            // Click on a link-like span navigates instead of entering edit mode.
+            if ((ev.target as HTMLElement).closest("[role=link]")) return;
             if (editingBlockId !== n.id) setEditingBlockId(n.id);
           }}
           onClick={clickHandler as any}
