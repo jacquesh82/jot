@@ -163,3 +163,33 @@
   pointer-events: none;
   line-height: 1.2;
 }
+
+/* Per-block permissions modal */
+.block-perm-list { list-style: none; padding: 0; margin: 12px 0; }
+.block-perm-list li {
+  display: flex; gap: 12px; align-items: center;
+  padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.bp-identity { font-family: monospace; }
+.bp-perm { color: var(--muted, #888); flex: 1; }
+.bp-remove {
+  background: transparent; border: none; color: #ff6b6b; cursor: pointer;
+}
+.bp-remove:hover { text-decoration: underline; }
+.block-perm-add { display: flex; gap: 8px; margin-top: 12px; }
+.block-perm-add input {
+  flex: 1; background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08); border-radius: 4px;
+  padding: 4px 8px; color: inherit; font: inherit;
+}
+.block-perm-add select {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08); border-radius: 4px;
+  padding: 4px 8px; color: inherit; font: inherit;
+}
+.block-perm-add button {
+  background: var(--accent, #4af); color: #fff; border: none;
+  padding: 4px 12px; border-radius: 4px; cursor: pointer;
+}
+.block-perm-add button:disabled { opacity: 0.5; cursor: not-allowed; }
+.error { color: #ff6b6b; font-size: 0.85em; }

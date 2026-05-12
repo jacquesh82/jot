@@ -176,6 +176,17 @@ export const de: Record<string, string> = {
   "block.comments.post": "Senden",
   "block.comments.posting": "Senden…",
   "block.comments.delete": "Löschen",
+  "block.permissions.title": "Block-Berechtigungen",
+  "block.permissions.help":
+    "Wenn gesetzt, können nur die aufgeführten Identitäten auf diesen Block zugreifen — Notiz-Freigaben werden überschrieben. Der Notiz-Eigentümer hat immer Vollzugriff.",
+  "block.permissions.loading": "Lädt…",
+  "block.permissions.empty": "Erbt die Berechtigungen der Notiz.",
+  "block.permissions.identityPlaceholder": "Identitäts-UUID…",
+  "block.permissions.level.read": "Lesen",
+  "block.permissions.level.write": "Schreiben",
+  "block.permissions.level.delete": "Voll (löschen)",
+  "block.permissions.add": "Hinzufügen",
+  "block.permissions.remove": "Entfernen",
 
   // Backlinks
   "backlinks.linked": "Eingehende Verweise",

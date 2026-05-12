@@ -1,6 +1,7 @@
 pub mod block_comments;
 pub mod block_embeddings;
 pub mod block_links;
+pub mod block_permissions;
 pub mod block_versions;
 pub mod blocks;
 pub mod board_keys;

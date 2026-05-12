@@ -86,6 +86,52 @@ async fn require_write(state: &AppState, note_id: Uuid, identity: &str) -> Resul
     Ok(())
 }
 
+/// Effective permission of `identity` on a specific block.
+///
+/// Order of precedence:
+/// 1. The note owner (`delete` on the note) keeps full access regardless.
+/// 2. If the block has any explicit overrides, those REPLACE the note-level
+///    permission (a non-listed identity gets `"none"`).
+/// 3. Otherwise the note-level permission applies.
+async fn effective_block_permission(
+    state: &AppState,
+    block: &Block,
+    identity: &str,
+) -> Result<String, ApiError> {
+    let note_perm = state
+        .db
+        .note_permission_for(block.note_id.to_string().as_str(), identity)
+        .await?;
+    if note_perm == "delete" {
+        // Owner — full access regardless of overrides.
+        return Ok(note_perm);
+    }
+    if state.db.has_any_block_permissions(block.id).await? {
+        return Ok(state
+            .db
+            .block_permission_for(block.id, identity)
+            .await?
+            .unwrap_or_else(|| "none".into()));
+    }
+    Ok(note_perm)
+}
+
+async fn require_block_perm(
+    state: &AppState,
+    block: &Block,
+    identity: &str,
+    required: &str,
+) -> Result<(), ApiError> {
+    let perm = effective_block_permission(state, block, identity).await?;
+    if !permission_allows(&perm, required) {
+        return Err(ApiError::Forbidden(format!(
+            "no {} permission on block",
+            required
+        )));
+    }
+    Ok(())
+}
+
 pub async fn list_blocks(
     State(state): State<AppState>,
     auth: AuthenticatedDevice,
@@ -99,7 +145,15 @@ pub async fn list_blocks(
         return Err(ApiError::Forbidden("no read permission on note".into()));
     }
     let blocks = state.db.list_blocks_for_note(note_id).await?;
-    Ok(Json(blocks.iter().map(to_dto).collect()))
+    // Filter out blocks where the caller lacks read via explicit overrides.
+    let mut visible = Vec::with_capacity(blocks.len());
+    for b in &blocks {
+        let bp = effective_block_permission(&state, b, &auth.0.identity_id).await?;
+        if permission_allows(&bp, "read") {
+            visible.push(to_dto(b));
+        }
+    }
+    Ok(Json(visible))
 }
 
 pub async fn create_block(
@@ -140,15 +194,7 @@ pub async fn get_block(
     Path(id): Path<Uuid>,
 ) -> Result<Json<BlockDto>, ApiError> {
     let b = state.db.get_block(id).await?.ok_or(ApiError::NotFound)?;
-    let perm = state
-        .db
-        .note_permission_for(&b.note_id.to_string(), &auth.0.identity_id)
-        .await?;
-    if !permission_allows(&perm, "read") {
-        return Err(ApiError::Forbidden(
-            "no read permission on owning note".into(),
-        ));
-    }
+    require_block_perm(&state, &b, &auth.0.identity_id, "read").await?;
     Ok(Json(to_dto(&b)))
 }
 
@@ -159,7 +205,7 @@ pub async fn patch_block(
     Json(body): Json<PatchBlockBody>,
 ) -> Result<Json<BlockDto>, ApiError> {
     let existing = state.db.get_block(id).await?.ok_or(ApiError::NotFound)?;
-    require_write(&state, existing.note_id, &auth.0.identity_id).await?;
+    require_block_perm(&state, &existing, &auth.0.identity_id, "write").await?;
 
     // Snapshot the previous content for version history (throttled to once per minute).
     if body.content_b64.is_some() {
@@ -215,13 +261,7 @@ pub async fn delete_block(
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
     let existing = state.db.get_block(id).await?.ok_or(ApiError::NotFound)?;
-    let perm = state
-        .db
-        .note_permission_for(&existing.note_id.to_string(), &auth.0.identity_id)
-        .await?;
-    if !permission_allows(&perm, "delete") {
-        return Err(ApiError::Forbidden("no delete permission on note".into()));
-    }
+    require_block_perm(&state, &existing, &auth.0.identity_id, "delete").await?;
     state.db.delete_block(id).await?;
     let _ = state.ws_tx.send(WsEvent::BlockDeleted {
         note_id: existing.note_id.to_string(),
@@ -237,7 +277,7 @@ pub async fn move_block(
     Json(body): Json<MoveBlockBody>,
 ) -> Result<StatusCode, ApiError> {
     let existing = state.db.get_block(id).await?.ok_or(ApiError::NotFound)?;
-    require_write(&state, existing.note_id, &auth.0.identity_id).await?;
+    require_block_perm(&state, &existing, &auth.0.identity_id, "write").await?;
     state
         .db
         .move_block(id, body.new_parent_id, body.new_position)
@@ -255,7 +295,7 @@ pub async fn indent_block(
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
     let b = state.db.get_block(id).await?.ok_or(ApiError::NotFound)?;
-    require_write(&state, b.note_id, &auth.0.identity_id).await?;
+    require_block_perm(&state, &b, &auth.0.identity_id, "write").await?;
     let prev = state
         .db
         .previous_sibling(b.note_id, b.parent_block_id, b.position)
@@ -279,7 +319,7 @@ pub async fn outdent_block(
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
     let b = state.db.get_block(id).await?.ok_or(ApiError::NotFound)?;
-    require_write(&state, b.note_id, &auth.0.identity_id).await?;
+    require_block_perm(&state, &b, &auth.0.identity_id, "write").await?;
     let parent_id = b
         .parent_block_id
         .ok_or_else(|| ApiError::BadRequest("block is already at root".into()))?;
@@ -301,6 +341,9 @@ pub async fn block_backlinks(
     auth: AuthenticatedDevice,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Vec<storage::db::block_links::BackLinkRow>>, ApiError> {
+    // Reader must have read on the target block itself.
+    let target = state.db.get_block(id).await?.ok_or(ApiError::NotFound)?;
+    require_block_perm(&state, &target, &auth.0.identity_id, "read").await?;
     let mut visible = Vec::new();
     for l in state.db.backlinks_to_block(id).await? {
         if let Some(src) = state.db.get_block(l.source_block_id).await? {
@@ -363,7 +406,7 @@ pub async fn put_block_links(
     Json(body): Json<PutLinksBody>,
 ) -> Result<StatusCode, ApiError> {
     let b = state.db.get_block(id).await?.ok_or(ApiError::NotFound)?;
-    require_write(&state, b.note_id, &auth.0.identity_id).await?;
+    require_block_perm(&state, &b, &auth.0.identity_id, "write").await?;
     let now = Utc::now();
     let links: Vec<_> = body
         .links
@@ -399,13 +442,7 @@ pub async fn list_versions(
     Path(id): Path<Uuid>,
 ) -> Result<Json<Vec<VersionDto>>, ApiError> {
     let b = state.db.get_block(id).await?.ok_or(ApiError::NotFound)?;
-    let perm = state
-        .db
-        .note_permission_for(b.note_id.to_string().as_str(), &auth.0.identity_id)
-        .await?;
-    if !permission_allows(&perm, "read") {
-        return Err(ApiError::Forbidden("no read on owning note".into()));
-    }
+    require_block_perm(&state, &b, &auth.0.identity_id, "read").await?;
     let versions = state.db.list_block_versions(id).await?;
     let b64 = base64::engine::general_purpose::STANDARD;
     Ok(Json(
@@ -456,13 +493,7 @@ pub async fn list_comments(
     Path(id): Path<Uuid>,
 ) -> Result<Json<Vec<BlockCommentDto>>, ApiError> {
     let b = state.db.get_block(id).await?.ok_or(ApiError::NotFound)?;
-    let perm = state
-        .db
-        .note_permission_for(b.note_id.to_string().as_str(), &auth.0.identity_id)
-        .await?;
-    if !permission_allows(&perm, "read") {
-        return Err(ApiError::Forbidden("no read on owning note".into()));
-    }
+    require_block_perm(&state, &b, &auth.0.identity_id, "read").await?;
     let cs = state.db.list_block_comments(id).await?;
     Ok(Json(cs.iter().map(comment_to_dto).collect()))
 }
@@ -474,7 +505,7 @@ pub async fn create_comment(
     Json(body): Json<CreateCommentBody>,
 ) -> Result<(StatusCode, Json<BlockCommentDto>), ApiError> {
     let b = state.db.get_block(id).await?.ok_or(ApiError::NotFound)?;
-    require_write(&state, b.note_id, &auth.0.identity_id).await?;
+    require_block_perm(&state, &b, &auth.0.identity_id, "write").await?;
     let author = Uuid::parse_str(&auth.0.identity_id)
         .map_err(|_| ApiError::BadRequest("bad identity".into()))?;
     let content = decode_b64(&body.content_b64)?;
@@ -507,10 +538,7 @@ pub async fn delete_comment(
             "comment does not belong to this block".into(),
         ));
     }
-    let perm = state
-        .db
-        .note_permission_for(b.note_id.to_string().as_str(), &auth.0.identity_id)
-        .await?;
+    let perm = effective_block_permission(&state, &b, &auth.0.identity_id).await?;
     let is_author = c.author_id.to_string() == auth.0.identity_id;
     if !is_author && !permission_allows(&perm, "delete") {
         return Err(ApiError::Forbidden(
@@ -545,7 +573,7 @@ pub async fn restore_version(
     Path((block_id, version_id)): Path<(Uuid, Uuid)>,
 ) -> Result<StatusCode, ApiError> {
     let b = state.db.get_block(block_id).await?.ok_or(ApiError::NotFound)?;
-    require_write(&state, b.note_id, &auth.0.identity_id).await?;
+    require_block_perm(&state, &b, &auth.0.identity_id, "write").await?;
     let v = state
         .db
         .get_block_version(version_id)
@@ -577,5 +605,91 @@ pub async fn restore_version(
         note_id: b.note_id.to_string(),
         block_id: block_id.to_string(),
     });
+    Ok(StatusCode::NO_CONTENT)
+}
+
+// ---------------------------------------------------------------------------
+// Per-block permissions
+// ---------------------------------------------------------------------------
+
+#[derive(Serialize, ToSchema)]
+pub struct BlockPermissionDto {
+    pub identity_id: String,
+    pub permission: String,
+    pub created_at: String,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct SetBlockPermissionBody {
+    pub identity_id: Uuid,
+    /// "read" | "write" | "delete"
+    pub permission: String,
+}
+
+async fn require_note_owner(
+    state: &AppState,
+    block: &Block,
+    identity: &str,
+) -> Result<(), ApiError> {
+    let note_perm = state
+        .db
+        .note_permission_for(block.note_id.to_string().as_str(), identity)
+        .await?;
+    if note_perm != "delete" {
+        return Err(ApiError::Forbidden(
+            "only the note owner can manage block permissions".into(),
+        ));
+    }
+    Ok(())
+}
+
+pub async fn list_block_permissions(
+    State(state): State<AppState>,
+    auth: AuthenticatedDevice,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Vec<BlockPermissionDto>>, ApiError> {
+    let b = state.db.get_block(id).await?.ok_or(ApiError::NotFound)?;
+    require_note_owner(&state, &b, &auth.0.identity_id).await?;
+    let perms = state.db.list_block_permissions(id).await?;
+    Ok(Json(
+        perms
+            .into_iter()
+            .map(|p| BlockPermissionDto {
+                identity_id: p.identity_id.to_string(),
+                permission: p.permission,
+                created_at: p.created_at.to_rfc3339(),
+            })
+            .collect(),
+    ))
+}
+
+pub async fn set_block_permission(
+    State(state): State<AppState>,
+    auth: AuthenticatedDevice,
+    Path(id): Path<Uuid>,
+    Json(body): Json<SetBlockPermissionBody>,
+) -> Result<StatusCode, ApiError> {
+    let b = state.db.get_block(id).await?.ok_or(ApiError::NotFound)?;
+    require_note_owner(&state, &b, &auth.0.identity_id).await?;
+    if !matches!(body.permission.as_str(), "read" | "write" | "delete") {
+        return Err(ApiError::BadRequest(
+            "permission must be read | write | delete".into(),
+        ));
+    }
+    state
+        .db
+        .upsert_block_permission(id, body.identity_id, &body.permission)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn remove_block_permission(
+    State(state): State<AppState>,
+    auth: AuthenticatedDevice,
+    Path((id, identity_id)): Path<(Uuid, Uuid)>,
+) -> Result<StatusCode, ApiError> {
+    let b = state.db.get_block(id).await?.ok_or(ApiError::NotFound)?;
+    require_note_owner(&state, &b, &auth.0.identity_id).await?;
+    state.db.delete_block_permission(id, identity_id).await?;
     Ok(StatusCode::NO_CONTENT)
 }

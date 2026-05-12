@@ -176,6 +176,17 @@ export const es: Record<string, string> = {
   "block.comments.post": "Publicar",
   "block.comments.posting": "Publicando…",
   "block.comments.delete": "Eliminar",
+  "block.permissions.title": "Permisos del bloque",
+  "block.permissions.help":
+    "Si se establece, solo las identidades listadas pueden acceder a este bloque, anulando los recursos compartidos a nivel de nota. El propietario de la nota siempre tiene acceso completo.",
+  "block.permissions.loading": "Cargando…",
+  "block.permissions.empty": "Hereda los permisos de la nota.",
+  "block.permissions.identityPlaceholder": "UUID de identidad…",
+  "block.permissions.level.read": "Lectura",
+  "block.permissions.level.write": "Escritura",
+  "block.permissions.level.delete": "Total (eliminar)",
+  "block.permissions.add": "Añadir",
+  "block.permissions.remove": "Quitar",
 
   // Backlinks
   "backlinks.linked": "Referencias enlazadas",

@@ -102,6 +102,14 @@ pub fn build(state: AppState) -> Router {
             delete(blocks::delete_comment),
         )
         .route("/notes/:id/comment-counts", get(blocks::comment_counts))
+        .route(
+            "/blocks/:id/permissions",
+            get(blocks::list_block_permissions).put(blocks::set_block_permission),
+        )
+        .route(
+            "/blocks/:id/permissions/:identity_id",
+            delete(blocks::remove_block_permission),
+        )
         .route("/tags", get(tags::list_tags))
         .route("/tags/:name", put(tags::put_tag))
         .route("/tags/:name/blocks", get(tags::blocks_with_tag))

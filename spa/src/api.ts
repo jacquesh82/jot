@@ -751,3 +751,34 @@ export async function fetchCommentCounts(noteId: string): Promise<Record<string,
   if (!r.ok) throw new Error(await r.text());
   return r.json();
 }
+
+export interface BlockPermissionDto {
+  identity_id: string;
+  permission: "read" | "write" | "delete";
+  created_at: string;
+}
+
+export async function listBlockPermissions(blockId: string): Promise<BlockPermissionDto[]> {
+  const r = await authedFetch(`${BASE}/blocks/${blockId}/permissions`);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+export async function setBlockPermission(
+  blockId: string,
+  identityId: string,
+  permission: "read" | "write" | "delete",
+): Promise<void> {
+  const r = await authedFetch(`${BASE}/blocks/${blockId}/permissions`, {
+    method: "PUT",
+    body: JSON.stringify({ identity_id: identityId, permission }),
+  });
+  if (!r.ok) throw new Error(await r.text());
+}
+
+export async function removeBlockPermission(blockId: string, identityId: string): Promise<void> {
+  const r = await authedFetch(`${BASE}/blocks/${blockId}/permissions/${identityId}`, {
+    method: "DELETE",
+  });
+  if (!r.ok) throw new Error(await r.text());
+}

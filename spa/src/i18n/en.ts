@@ -176,6 +176,17 @@ export const en: Record<string, string> = {
   "block.comments.post": "Post",
   "block.comments.posting": "Posting…",
   "block.comments.delete": "Delete comment",
+  "block.permissions.title": "Block permissions",
+  "block.permissions.help":
+    "When set, only listed identities can access this specific block, overriding note-level shares. The note owner always has full access.",
+  "block.permissions.loading": "Loading…",
+  "block.permissions.empty": "Inherits from the note's permissions.",
+  "block.permissions.identityPlaceholder": "Identity UUID…",
+  "block.permissions.level.read": "Read",
+  "block.permissions.level.write": "Write",
+  "block.permissions.level.delete": "Full (delete)",
+  "block.permissions.add": "Add",
+  "block.permissions.remove": "Remove",
 
   // Backlinks
   "backlinks.linked": "Linked references",

@@ -17,6 +17,7 @@ import { BacklinksSection } from "./BacklinksSection";
 import { SuggestionsSection } from "./SuggestionsSection";
 import { BlockHistoryModal } from "./BlockHistoryModal";
 import { BlockCommentsModal } from "./BlockCommentsModal";
+import { BlockPermissionsModal } from "./BlockPermissionsModal";
 import "./BlockEditor.css";
 
 function caretOffset(root: HTMLElement, sel: Selection): number {
@@ -45,6 +46,7 @@ export function BlockEditor({ noteId, boardId }: Props) {
   const [bulletMenu, setBulletMenu] = useState<{ blockId: string; x: number; y: number } | null>(null);
   const [historyForBlockId, setHistoryForBlockId] = useState<string | null>(null);
   const [commentsForBlockId, setCommentsForBlockId] = useState<string | null>(null);
+  const [permsForBlockId, setPermsForBlockId] = useState<string | null>(null);
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const [lastClicked, setLastClicked] = useState<string | null>(null);
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
@@ -492,6 +494,10 @@ export function BlockEditor({ noteId, boardId }: Props) {
               setBulletMenu(null);
             }}>{t("block.comments.title")}</button>
             <button onClick={() => {
+              setPermsForBlockId(bulletMenu.blockId);
+              setBulletMenu(null);
+            }}>{t("block.permissions.title")}</button>
+            <button onClick={() => {
               setSelected(new Set([bulletMenu.blockId]));
               setBulletMenu(null);
               // Trigger delete via the standard keymap; one-shot replacement of confirm-then-delete.
@@ -527,6 +533,12 @@ export function BlockEditor({ noteId, boardId }: Props) {
           boardId={boardId}
           onClose={() => setCommentsForBlockId(null)}
           onChanged={refreshCommentCounts}
+        />
+      )}
+      {permsForBlockId && (
+        <BlockPermissionsModal
+          blockId={permsForBlockId}
+          onClose={() => setPermsForBlockId(null)}
         />
       )}
     </div>
