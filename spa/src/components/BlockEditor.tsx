@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
+import { render } from "preact";
 import type { JSX } from "preact";
 import * as api from "../api";
 import { buildTree, flatten, type BlockNode } from "../blocks/tree";
@@ -7,6 +8,7 @@ import * as keymap from "../blocks/keymap";
 import { UndoStack } from "../blocks/undo";
 import { t } from "../i18n";
 import { SlashMenu } from "./SlashMenu";
+import { EmbedBlock } from "./EmbedBlock";
 import { renderBlockHtml } from "../blocks/render";
 import { makeClickHandler } from "../blocks/clickHandler";
 import { titleIndexVersion } from "../blocks/titleIndex";
@@ -162,6 +164,17 @@ export function BlockEditor({ noteId, boardId }: Props) {
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [selected, flat]);
+
+  useEffect(() => {
+    // Mount EmbedBlock components into any new placeholders rendered by renderBlockHtml.
+    const mounts = document.querySelectorAll(".block-embed-mount:not([data-mounted])");
+    mounts.forEach(el => {
+      const id = el.getAttribute("data-block-id");
+      if (!id) return;
+      el.setAttribute("data-mounted", "1");
+      render(<EmbedBlock blockId={id} />, el);
+    });
+  });
 
   const onBulletClick = (e: MouseEvent, id: string) => {
     e.stopPropagation();

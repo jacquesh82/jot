@@ -85,3 +85,7 @@
 .block-content .tag-link { color: #6cf; text-decoration: none; padding: 0 2px; border-radius: 3px; background: rgba(102, 204, 255, 0.08); cursor: pointer; }
 .flash-highlight { animation: flash 1.5s ease-out; }
 @keyframes flash { 0% { background: rgba(74,144,226,0.4); } 100% { background: transparent; } }
+.block-embed-mount { display: inline-block; padding: 2px 8px; margin: 0 2px; border-left: 3px solid var(--accent, #4af); background: rgba(74,144,226,0.06); border-radius: 3px; vertical-align: middle; }
+.embed-loading { color: var(--muted, #888); }
+.embed-error { color: #ff9f0a; }
+.embed-content { color: var(--text, inherit); }
