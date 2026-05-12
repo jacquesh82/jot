@@ -8,9 +8,10 @@ import { SharedNotesPage } from "./components/SharedNotesPage";
 import { DeviceRegister } from "./components/DeviceRegister";
 import { TagPage } from "./components/TagPage";
 import { JournalPage } from "./components/JournalPage";
+import { LibraryPage } from "./components/LibraryPage";
 import { loadAll as loadTitleIndex } from "./blocks/titleIndex";
 
-type RouteView = "journal" | "board" | "shared-board" | "devices" | "stats" | "whoami" | "shared" | "register" | "tag";
+type RouteView = "journal" | "library" | "board" | "shared-board" | "devices" | "stats" | "whoami" | "shared" | "register" | "tag";
 interface Route { view: RouteView; boardId?: string; tagName?: string; journalDate?: string }
 
 function parseHash(): Route {
@@ -20,6 +21,7 @@ function parseHash(): Route {
   if (h === "stats")    return { view: "stats" };
   if (h === "whoami")   return { view: "whoami" };
   if (h === "shared")   return { view: "shared" };
+  if (h === "library") return { view: "library" };
   if (h === "journal") return { view: "journal" };
   const m = h.match(/^journal\/(\d{4}-\d{2}-\d{2})$/);
   if (m) return { view: "journal", journalDate: m[1] };
@@ -77,6 +79,8 @@ export function App() {
         <SharedNotesPage />
       ) : route.view === "tag" && route.tagName ? (
         <TagPage name={route.tagName} />
+      ) : route.view === "library" ? (
+        <LibraryPage />
       ) : (
         <JournalPage date={route.journalDate} />
       )}

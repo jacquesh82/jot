@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { Folder, Monitor, User, BarChart2, Share2, Plus, X, Pencil, Trash2, Check, Calendar } from "lucide-react";
+import { Folder, Monitor, User, BarChart2, Share2, Plus, X, Pencil, Trash2, Check, Calendar, BookOpen } from "lucide-react";
 import { fetchBoards, fetchSharedBoards, createBoard, renameBoard, deleteBoard, type Board, type SharedBoard } from "../api";
 import { sidebarVersion, refreshSidebar } from "../sidebarRefresh";
 import { t } from "../i18n";
@@ -98,6 +98,7 @@ export function Sidebar({ activeRoute }: Props) {
 
   const nav = [
     { href: "#/journal", icon: <Calendar size={15} />, label: t("journal.title"),  key: "journal" },
+    { href: "#/library", icon: <BookOpen size={15} />, label: t("library.title"),   key: "library" },
     { href: "#/shared",  icon: <Share2 size={15} />,   label: t("sidebar.shared"),   key: "shared"  },
     { href: "#/devices", icon: <Monitor size={15} />,  label: t("sidebar.devices"),  key: "devices" },
     { href: "#/stats",   icon: <BarChart2 size={15} />, label: t("sidebar.stats"),   key: "stats"   },

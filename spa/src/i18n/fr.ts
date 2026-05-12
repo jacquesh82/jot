@@ -182,6 +182,13 @@ export const fr: Record<string, string> = {
   "timeline.empty": "Aucune activité pour l'instant.",
   "timeline.loading": "Chargement…",
 
+  // Library
+  "library.title": "Bibliothèque",
+  "library.loading": "Chargement…",
+  "library.empty": "Aucune note pour l'instant.",
+  "library.noMatches": "Aucune correspondance.",
+  "library.searchPlaceholder": "Rechercher par titre…",
+
   // Journal
   "journal.title": "Journal",
   "journal.prev": "Jour précédent",

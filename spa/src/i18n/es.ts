@@ -184,6 +184,11 @@ export const es: Record<string, string> = {
 
   // Journal
   "journal.title": "Diario",
+  "library.title": "Biblioteca",
+  "library.loading": "Cargando…",
+  "library.empty": "Aún sin notas.",
+  "library.noMatches": "Sin coincidencias.",
+  "library.searchPlaceholder": "Buscar por título…",
   "journal.prev": "Día anterior",
   "journal.next": "Día siguiente",
   "journal.today": "Hoy",
