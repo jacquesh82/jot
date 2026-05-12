@@ -164,6 +164,11 @@ export const en: Record<string, string> = {
   "block.copyRef": "Copy reference",
   "block.copyEmbed": "Copy embed",
   "block.delete": "Delete block",
+  "block.history.title": "Version history",
+  "block.history.loading": "Loading…",
+  "block.history.empty": "No versions yet.",
+  "block.history.emptyContent": "(empty)",
+  "block.history.restore": "Restore",
 
   // Backlinks
   "backlinks.linked": "Linked references",

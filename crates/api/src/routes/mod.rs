@@ -87,6 +87,11 @@ pub fn build(state: AppState) -> Router {
         .route("/blocks/:id/outdent", post(blocks::outdent_block))
         .route("/blocks/:id/backlinks", get(blocks::block_backlinks))
         .route("/blocks/:id/links", put(blocks::put_block_links))
+        .route("/blocks/:id/versions", get(blocks::list_versions))
+        .route(
+            "/blocks/:block_id/versions/:version_id/restore",
+            post(blocks::restore_version),
+        )
         .route("/notes/:id/backlinks", get(blocks::note_backlinks))
         .route("/tags", get(tags::list_tags))
         .route("/tags/:name", put(tags::put_tag))

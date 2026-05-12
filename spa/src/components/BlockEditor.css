@@ -123,3 +123,15 @@
 .suggestions-section li { display: flex; gap: 8px; padding: 4px 0; }
 .suggestions-section .score { color: var(--muted, #888); width: 40px; }
 .suggestions-off { color: var(--muted, #888); }
+
+.block-history-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 1200; display: flex; align-items: center; justify-content: center; }
+.block-history-modal { background: var(--surface, #1a1a1a); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 16px; width: min(720px, 90vw); max-height: 80vh; overflow-y: auto; box-shadow: 0 16px 48px rgba(0,0,0,0.5); }
+.block-history-modal header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.block-history-modal header h3 { margin: 0; }
+.block-history-modal header button { background: transparent; border: none; color: inherit; cursor: pointer; font-size: 1.1em; }
+.block-history-modal ul { list-style: none; padding: 0; margin: 0; }
+.block-history-modal li { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.bh-row-text { padding-bottom: 4px; white-space: pre-wrap; }
+.bh-row-meta { display: flex; justify-content: space-between; align-items: center; color: var(--muted, #888); font-size: 0.85em; }
+.bh-row-meta button { background: var(--accent, #4af); color: #fff; border: none; padding: 4px 12px; border-radius: 4px; cursor: pointer; font-size: 0.85em; }
+.muted { color: var(--muted, #888); }

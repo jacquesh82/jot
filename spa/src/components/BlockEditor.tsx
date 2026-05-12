@@ -15,6 +15,7 @@ import { titleIndexVersion } from "../blocks/titleIndex";
 import { LinkAutocomplete, type Trigger as AutocompleteTrigger } from "./LinkAutocomplete";
 import { BacklinksSection } from "./BacklinksSection";
 import { SuggestionsSection } from "./SuggestionsSection";
+import { BlockHistoryModal } from "./BlockHistoryModal";
 import "./BlockEditor.css";
 
 function caretOffset(root: HTMLElement, sel: Selection): number {
@@ -41,6 +42,7 @@ export function BlockEditor({ noteId, boardId }: Props) {
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulletMenu, setBulletMenu] = useState<{ blockId: string; x: number; y: number } | null>(null);
+  const [historyForBlockId, setHistoryForBlockId] = useState<string | null>(null);
   const [lastClicked, setLastClicked] = useState<string | null>(null);
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
   const [autocomplete, setAutocomplete] = useState<{
@@ -472,6 +474,10 @@ export function BlockEditor({ noteId, boardId }: Props) {
               setBulletMenu(null);
             }}>{t("block.copyEmbed")}</button>
             <button onClick={() => {
+              setHistoryForBlockId(bulletMenu.blockId);
+              setBulletMenu(null);
+            }}>{t("block.history.title")}</button>
+            <button onClick={() => {
               setSelected(new Set([bulletMenu.blockId]));
               setBulletMenu(null);
               // Trigger delete via the standard keymap; one-shot replacement of confirm-then-delete.
@@ -489,6 +495,15 @@ export function BlockEditor({ noteId, boardId }: Props) {
             catch (e) { console.warn("patch type failed", e); }
             setSlashFor(null);
           }}
+        />
+      )}
+      {historyForBlockId && (
+        <BlockHistoryModal
+          blockId={historyForBlockId}
+          noteId={noteId}
+          boardId={boardId}
+          onClose={() => setHistoryForBlockId(null)}
+          onRestored={() => refresh()}
         />
       )}
     </div>

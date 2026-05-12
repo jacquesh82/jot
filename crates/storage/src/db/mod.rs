@@ -1,5 +1,6 @@
 pub mod block_embeddings;
 pub mod block_links;
+pub mod block_versions;
 pub mod blocks;
 pub mod board_keys;
 pub mod board_shares;

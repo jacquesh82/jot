@@ -160,6 +160,27 @@ pub async fn patch_block(
 ) -> Result<Json<BlockDto>, ApiError> {
     let existing = state.db.get_block(id).await?.ok_or(ApiError::NotFound)?;
     require_write(&state, existing.note_id, &auth.0.identity_id).await?;
+
+    // Snapshot the previous content for version history (throttled to once per minute).
+    if body.content_b64.is_some() {
+        let now = chrono::Utc::now();
+        let should_snapshot = match state.db.last_block_version_at(id).await? {
+            Some(t) => (now - t).num_seconds() >= 60,
+            None => true,
+        };
+        if should_snapshot {
+            let v = storage::db::block_versions::BlockVersion {
+                id: uuid::Uuid::new_v4(),
+                block_id: id,
+                block_type: existing.block_type,
+                content: existing.content.clone(),
+                metadata: existing.metadata.clone(),
+                created_at: now,
+            };
+            let _ = state.db.insert_block_version(&v).await; // best-effort
+        }
+    }
+
     let new_type = body
         .block_type
         .as_deref()
@@ -359,5 +380,86 @@ pub async fn put_block_links(
         })
         .collect();
     state.db.replace_links_for_block(id, &links).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct VersionDto {
+    pub id: String,
+    pub block_id: String,
+    pub block_type: String,
+    pub content_b64: String,
+    pub metadata_b64: Option<String>,
+    pub created_at: String,
+}
+
+pub async fn list_versions(
+    State(state): State<AppState>,
+    auth: AuthenticatedDevice,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Vec<VersionDto>>, ApiError> {
+    let b = state.db.get_block(id).await?.ok_or(ApiError::NotFound)?;
+    let perm = state
+        .db
+        .note_permission_for(b.note_id.to_string().as_str(), &auth.0.identity_id)
+        .await?;
+    if !permission_allows(&perm, "read") {
+        return Err(ApiError::Forbidden("no read on owning note".into()));
+    }
+    let versions = state.db.list_block_versions(id).await?;
+    let b64 = base64::engine::general_purpose::STANDARD;
+    Ok(Json(
+        versions
+            .into_iter()
+            .map(|v| VersionDto {
+                id: v.id.to_string(),
+                block_id: v.block_id.to_string(),
+                block_type: v.block_type.as_str().to_string(),
+                content_b64: b64.encode(&v.content),
+                metadata_b64: v.metadata.as_deref().map(|m| b64.encode(m)),
+                created_at: v.created_at.to_rfc3339(),
+            })
+            .collect(),
+    ))
+}
+
+pub async fn restore_version(
+    State(state): State<AppState>,
+    auth: AuthenticatedDevice,
+    Path((block_id, version_id)): Path<(Uuid, Uuid)>,
+) -> Result<StatusCode, ApiError> {
+    let b = state.db.get_block(block_id).await?.ok_or(ApiError::NotFound)?;
+    require_write(&state, b.note_id, &auth.0.identity_id).await?;
+    let v = state
+        .db
+        .get_block_version(version_id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    if v.block_id != block_id {
+        return Err(ApiError::BadRequest(
+            "version does not belong to this block".into(),
+        ));
+    }
+    // Snapshot the CURRENT content first so the restore itself is undoable via the same panel.
+    let now = chrono::Utc::now();
+    let _ = state
+        .db
+        .insert_block_version(&storage::db::block_versions::BlockVersion {
+            id: uuid::Uuid::new_v4(),
+            block_id,
+            block_type: b.block_type,
+            content: b.content.clone(),
+            metadata: b.metadata.clone(),
+            created_at: now,
+        })
+        .await;
+    state
+        .db
+        .update_block_content(block_id, &v.content, v.metadata.as_deref(), v.block_type)
+        .await?;
+    let _ = state.ws_tx.send(WsEvent::BlockUpdated {
+        note_id: b.note_id.to_string(),
+        block_id: block_id.to_string(),
+    });
     Ok(StatusCode::NO_CONTENT)
 }

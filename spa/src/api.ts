@@ -697,3 +697,23 @@ export async function suggestionsRelated(opts: { note_id?: string; tag?: string;
   if (!r.ok) throw new Error(await r.text());
   return r.json();
 }
+
+export interface BlockVersionDto {
+  id: string;
+  block_id: string;
+  block_type: string;
+  content_b64: string;
+  metadata_b64: string | null;
+  created_at: string;
+}
+
+export async function listBlockVersions(blockId: string): Promise<BlockVersionDto[]> {
+  const r = await authedFetch(`${BASE}/blocks/${blockId}/versions`);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+export async function restoreBlockVersion(blockId: string, versionId: string): Promise<void> {
+  const r = await authedFetch(`${BASE}/blocks/${blockId}/versions/${versionId}/restore`, { method: "POST" });
+  if (!r.ok) throw new Error(await r.text());
+}
