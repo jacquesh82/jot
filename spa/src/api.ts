@@ -484,14 +484,19 @@ function ensureWs(): void {
 export function connectWs(onEvent: (e: WsEvent) => void): () => void {
   _wsListeners.add(onEvent);
   ensureWs();
-  return () => {
-    _wsListeners.delete(onEvent);
-    if (_wsListeners.size === 0 && _ws) {
-      _wsStopped = true;
-      try { _ws.close(); } catch {}
-      _ws = null;
-    }
-  };
+  // Keep the socket alive even when listeners momentarily reach 0 (which happens
+  // during navigation between views that have / don't have a block editor).
+  // The browser closes it on tab close / logout via wsDisconnectAll().
+  return () => { _wsListeners.delete(onEvent); };
+}
+
+/** Force-close the shared socket (logout, token rotation). */
+export function wsDisconnectAll(): void {
+  _wsStopped = true;
+  _wsListeners.clear();
+  if (_ws) { try { _ws.close(); } catch {} }
+  _ws = null;
+  _wsToken = null;
 }
 
 // ─── JWT helpers ──────────────────────────────────────────────────────────────
