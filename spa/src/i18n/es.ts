@@ -176,4 +176,9 @@ export const es: Record<string, string> = {
   "settings.embeddings.label": "Activar sugerencias semánticas",
   "settings.embeddings.warning": "Activar esto envía el texto plano de los bloques al servidor para embeddings. Los cuerpos y títulos siguen cifrados E2E en reposo. ¿Continuar?",
   "settings.embeddings.indexed": "bloques indexados",
+
+  // Timeline
+  "timeline.title": "Cronología",
+  "timeline.empty": "Aún sin actividad.",
+  "timeline.loading": "Cargando…",
 };

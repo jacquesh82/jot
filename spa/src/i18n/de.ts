@@ -176,4 +176,9 @@ export const de: Record<string, string> = {
   "settings.embeddings.label": "Semantische Vorschläge aktivieren",
   "settings.embeddings.warning": "Beim Aktivieren werden Block-Inhalte zum Server gesendet, um Embeddings zu berechnen. Block-Körper und Titel bleiben E2E-verschlüsselt gespeichert. Fortfahren?",
   "settings.embeddings.indexed": "Blöcke indexiert",
+
+  // Timeline
+  "timeline.title": "Zeitachse",
+  "timeline.empty": "Noch keine Aktivität.",
+  "timeline.loading": "Lädt…",
 };

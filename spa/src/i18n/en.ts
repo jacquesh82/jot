@@ -176,4 +176,9 @@ export const en: Record<string, string> = {
   "settings.embeddings.label": "Enable semantic suggestions",
   "settings.embeddings.warning": "Enabling this sends block plaintexts to the server for embedding. Block bodies and titles remain E2E-encrypted at rest. Continue?",
   "settings.embeddings.indexed": "blocks indexed",
+
+  // Timeline
+  "timeline.title": "Timeline",
+  "timeline.empty": "No activity yet.",
+  "timeline.loading": "Loading…",
 };
