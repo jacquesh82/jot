@@ -8,6 +8,7 @@ pub mod identity;
 pub mod invites;
 pub mod links;
 pub mod notes;
+pub mod pages_board;
 pub mod shares;
 pub mod tags;
 
