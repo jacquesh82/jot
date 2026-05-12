@@ -14,6 +14,7 @@ pub enum WsEvent {
     BlockMoved { note_id: String, block_id: String },
     BlockDeleted { note_id: String, block_id: String },
     PageResolved { title: String, note_id: String },
+    EmbeddingIndexed { block_id: String, indexed: i64, total: i64 },
 }
 
 #[derive(Clone)]

@@ -4,6 +4,7 @@ pub mod board_keys;
 pub mod board_shares;
 pub mod boards;
 pub mod devices;
+pub mod embeddings;
 pub mod export;
 pub mod health;
 pub mod identity;
@@ -14,6 +15,7 @@ pub mod pages;
 pub mod register;
 pub mod shares;
 pub mod spa;
+pub mod suggestions;
 pub mod tags;
 pub mod ws;
 
@@ -123,6 +125,11 @@ pub fn build(state: AppState) -> Router {
             "/boards/:id/keys/:identity_id",
             put(board_keys::put_board_key).delete(board_keys::delete_board_key),
         )
+        .route("/embeddings/upsert", post(embeddings::upsert))
+        .route("/embeddings/status", get(embeddings::status))
+        .route("/embeddings/enabled", put(embeddings::set_enabled))
+        .route("/embeddings/reindex", post(embeddings::reindex))
+        .route("/suggestions/related", get(suggestions::related))
         .route("/export", get(export::export_data))
         .route("/devices", get(devices::list_devices))
         .route("/devices/:id", delete(devices::delete_device))
