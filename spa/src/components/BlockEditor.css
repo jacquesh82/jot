@@ -105,6 +105,10 @@
 .backlinks-group ul { margin: 4px 0 0 18px; padding: 0; }
 .backlinks-group li { color: var(--text, inherit); padding: 2px 0; }
 .backlinks-empty { color: var(--muted, #888); padding: 8px 0; }
+.backlinks-group li { display: flex; justify-content: space-between; gap: 12px; }
+.backlinks-group .bl-text { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.backlinks-group .bl-date { color: var(--muted, #888); font-size: 0.8em; white-space: nowrap; }
+.note-panel-updated { color: var(--muted, #888); font-size: 0.85em; margin-left: 6px; }
 
 .suggestions-section { margin-top: 16px; }
 .suggestions-section .suggestions-header { background: transparent; border: none; color: var(--muted, #888); font: inherit; cursor: pointer; padding: 4px 0; }

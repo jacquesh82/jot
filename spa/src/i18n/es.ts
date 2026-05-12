@@ -56,6 +56,7 @@ export const es: Record<string, string> = {
   "editor.deleteNote": "Eliminar nota",
   "editor.close": "Cerrar",
   "editor.notePlaceholder": "Escribe tu nota…",
+  "editor.untitled": "Sin título",
   "editor.save": "Guardar",
   "editor.saving": "Guardando…",
   "editor.discard": "Descartar",

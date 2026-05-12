@@ -13,6 +13,7 @@ import { refreshSidebar } from "../sidebarRefresh";
 import { NoteEditor } from "./NoteEditor";
 import { decryptBlock, encryptBlock } from "../blocks/crypto";
 import { applyLocalChange as applyTitleChange } from "../blocks/titleIndex";
+import { timeAgo } from "../timeAgo";
 import { t } from "../i18n";
 
 interface Props { boardId: string; readOnly?: boolean }
@@ -246,6 +247,7 @@ export function NoteList({ boardId, readOnly = false }: Props) {
                     <span class="item-name">
                       {titles[note.id] || note.snippet || <span style={{ fontFamily: "monospace", opacity: 0.5 }}>{note.id.slice(0, 8)}</span>}
                     </span>
+                    {note.updated_at && <span class="item-date">{timeAgo(note.updated_at)}</span>}
                     <span class="lock-tip" data-tip={note.encrypted ? t("notelist.encrypted") : t("notelist.notEncrypted")}>
                       {note.encrypted
                         ? <Lock size={12} style={{ color: "var(--success)", flexShrink: 0 }} />
@@ -301,6 +303,7 @@ export function NoteList({ boardId, readOnly = false }: Props) {
                     {titles[note.id] || note.snippet || <span class="note-id">{note.id.slice(0, 8)}…</span>}
                   </span>
                   <span class="note-card-type">{note.note_type}</span>
+                  {note.updated_at && <span class="note-card-date">{timeAgo(note.updated_at)}</span>}
                 </div>
               );
             })}

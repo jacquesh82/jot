@@ -21,6 +21,8 @@ import {
 import { selectedNoteId } from "../selectedNote";
 import { BlockEditor } from "./BlockEditor";
 import { migrateNoteToBlocks } from "../blocks/migrate";
+import { decryptBlock } from "../blocks/crypto";
+import { timeAgo } from "../timeAgo";
 
 interface Props {
   onDeleted: (id: string) => void;
@@ -48,6 +50,8 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props) {
   const [boardId, setBoardId] = useState<string | null>(null);
   const [schemaVersion, setSchemaVersion] = useState<number>(0);
   const [noteType, setNoteType] = useState<string>("text");
+  const [headerTitle, setHeaderTitle] = useState<string>("");
+  const [updatedAt, setUpdatedAt] = useState<string>("");
   const [panelWidth, setPanelWidth] = useState(() => {
     const v = localStorage.getItem(PANEL_WIDTH_KEY);
     return v ? parseInt(v, 10) : DEFAULT_WIDTH;
@@ -70,6 +74,18 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props) {
   useEffect(() => {
     if (mode === "raw" && textareaRef.current) textareaRef.current.focus();
   }, [mode]);
+
+  // When the user changes the title in BlockEditor, refresh our header label.
+  useEffect(() => {
+    const onTitleChanged = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (noteId && detail?.noteId === noteId) {
+        load(noteId);
+      }
+    };
+    window.addEventListener("note-title-changed", onTitleChanged);
+    return () => window.removeEventListener("note-title-changed", onTitleChanged);
+  }, [noteId]);
 
   async function load(id: string) {
     try {
@@ -100,6 +116,15 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props) {
         }
       }
       setSchemaVersion(meta.schema_version ?? 0);
+      setUpdatedAt(meta.updated_at ?? "");
+      // Decrypt the title so the header shows something meaningful instead of the id slice.
+      try {
+        if (meta.title_b64) {
+          setHeaderTitle(await decryptBlock(meta.board_id, id, meta.title_b64));
+        } else {
+          setHeaderTitle("");
+        }
+      } catch { setHeaderTitle(""); }
     } catch (e) {
       setLoadError(String(e));
     }
@@ -204,6 +229,45 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props) {
   }
 
   // ── Markdown insertion helpers ───────────────────────────────────────────────
+
+  /** Apply a markdown wrapper to the active contentEditable selection (block-mode).
+   *  Returns true if we handled it; false to let the legacy textarea path run. */
+  function applyToBlockSelection(before: string, after: string, placeholder: string): boolean {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return false;
+    const range = sel.getRangeAt(0);
+    const startEl = range.startContainer.nodeType === Node.ELEMENT_NODE
+      ? (range.startContainer as HTMLElement)
+      : range.startContainer.parentElement;
+    const root = startEl?.closest('.block-content[contenteditable="true"]') as HTMLElement | null;
+    if (!root) return false;
+
+    const selected = sel.toString();
+    const replacement = before + (selected || placeholder) + after;
+    range.deleteContents();
+    const node = document.createTextNode(replacement);
+    range.insertNode(node);
+
+    // Place caret on the inserted placeholder if no selection, else after the inserted text.
+    const innerStart = (node.textContent ?? "").indexOf(before) + before.length;
+    const innerEnd = innerStart + (selected || placeholder).length;
+    const newRange = document.createRange();
+    newRange.setStart(node, innerStart);
+    newRange.setEnd(node, innerEnd);
+    sel.removeAllRanges();
+    sel.addRange(newRange);
+
+    // Tell the contentEditable parent something changed so BlockEditor's autocomplete /
+    // blur-save flow notices.
+    root.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: replacement }));
+    return true;
+  }
+
+  function applyFormat(before: string, after: string, placeholder: string) {
+    if (applyToBlockSelection(before, after, placeholder)) return;
+    insert(before, after, placeholder);
+  }
+
   function insert(before: string, after: string, placeholder: string) {
     const el = textareaRef.current;
     if (!el) return;
@@ -292,7 +356,10 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props) {
           <div class="note-panel-resize-handle" onMouseDown={startResize} />
           {/* ── Header ── */}
           <div class="note-panel-header">
-            <span class="note-panel-id">{noteId?.slice(0, 8)}</span>
+            <span class="note-panel-id" title={noteId ?? ""}>
+              {headerTitle || t("editor.untitled")}
+              {updatedAt && <span class="note-panel-updated"> · {timeAgo(updatedAt)}</span>}
+            </span>
             <div class="btn-group">
               <button
                 class={`btn-icon ${mode === "raw" ? "btn-primary" : ""}`}
@@ -336,26 +403,27 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props) {
             </div>
           </div>
 
-          {/* ── Markdown toolbar (raw mode only) ── */}
-          {mode === "raw" && (
-            <div class="note-panel-toolbar">
-              <button class="tb-btn" title="Bold (Ctrl+B)" onClick={() => insert("**", "**", "bold")}><Bold size={13} /></button>
-              <button class="tb-btn" title="Italic (Ctrl+I)" onClick={() => insert("*", "*", "italic")}><Italic size={13} /></button>
-              <button class="tb-btn" title="Strikethrough" onClick={() => insert("~~", "~~", "text")}><Strikethrough size={13} /></button>
+          {/* ── Markdown toolbar (raw mode AND block mode) ── */}
+          {(mode === "raw" || (noteType === "text" && schemaVersion >= 1)) && (
+            <div class="note-panel-toolbar"
+                 onMouseDown={(e) => e.preventDefault() /* keep block-content focus + selection */}>
+              <button class="tb-btn" title="Bold (Ctrl+B)" onClick={() => applyFormat("**", "**", "bold")}><Bold size={13} /></button>
+              <button class="tb-btn" title="Italic (Ctrl+I)" onClick={() => applyFormat("*", "*", "italic")}><Italic size={13} /></button>
+              <button class="tb-btn" title="Strikethrough" onClick={() => applyFormat("~~", "~~", "text")}><Strikethrough size={13} /></button>
               <span class="tb-sep" />
-              <button class="tb-btn" title="Heading 1" onClick={() => insert("# ", "", "Heading")}><Heading1 size={13} /></button>
-              <button class="tb-btn" title="Heading 2" onClick={() => insert("## ", "", "Heading")}><Heading2 size={13} /></button>
-              <button class="tb-btn" title="Heading 3" onClick={() => insert("### ", "", "Heading")}><Heading3 size={13} /></button>
+              <button class="tb-btn" title="Heading 1" onClick={() => applyFormat("# ", "", "Heading")}><Heading1 size={13} /></button>
+              <button class="tb-btn" title="Heading 2" onClick={() => applyFormat("## ", "", "Heading")}><Heading2 size={13} /></button>
+              <button class="tb-btn" title="Heading 3" onClick={() => applyFormat("### ", "", "Heading")}><Heading3 size={13} /></button>
               <span class="tb-sep" />
-              <button class="tb-btn" title="Inline code" onClick={() => insert("`", "`", "code")}><Code size={13} /></button>
-              <button class="tb-btn" title="Code block" onClick={insertCodeBlock}><Code2 size={13} /></button>
+              <button class="tb-btn" title="Inline code" onClick={() => applyFormat("`", "`", "code")}><Code size={13} /></button>
+              <button class="tb-btn" title="Code block" onClick={() => applyToBlockSelection("```\n", "\n```", "code") || insertCodeBlock()}><Code2 size={13} /></button>
               <span class="tb-sep" />
-              <button class="tb-btn" title="Blockquote" onClick={() => insert("> ", "", "quote")}><Quote size={13} /></button>
-              <button class="tb-btn" title="Bulleted list" onClick={() => insert("- ", "", "item")}><List size={13} /></button>
-              <button class="tb-btn" title="Numbered list" onClick={() => insert("1. ", "", "item")}><ListOrdered size={13} /></button>
+              <button class="tb-btn" title="Blockquote" onClick={() => applyFormat("> ", "", "quote")}><Quote size={13} /></button>
+              <button class="tb-btn" title="Bulleted list" onClick={() => applyFormat("- ", "", "item")}><List size={13} /></button>
+              <button class="tb-btn" title="Numbered list" onClick={() => applyFormat("1. ", "", "item")}><ListOrdered size={13} /></button>
               <span class="tb-sep" />
-              <button class="tb-btn" title="Link (Ctrl+K)" onClick={insertLink}><Link2 size={13} /></button>
-              <button class="tb-btn" title="Horizontal rule" onClick={insertHR}><Minus size={13} /></button>
+              <button class="tb-btn" title="Link (Ctrl+K)" onClick={() => applyToBlockSelection("[", "](url)", "text") || insertLink()}><Link2 size={13} /></button>
+              <button class="tb-btn" title="Horizontal rule" onClick={() => applyToBlockSelection("\n---\n", "", "") || insertHR()}><Minus size={13} /></button>
             </div>
           )}
 

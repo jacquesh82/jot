@@ -819,3 +819,7 @@ textarea.note-editor {
 .tag-page ul { list-style: none; padding: 0; }
 .tag-page li { padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); }
 .tag-page li:hover { background: rgba(255,255,255,0.04); }
+.tag-page li { display: flex; justify-content: space-between; gap: 12px; }
+.tag-page .tag-row-text { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.tag-page .tag-row-date { color: var(--muted, #888); font-size: 0.85em; white-space: nowrap; }
+.item-date, .note-card-date { color: var(--muted, #888); font-size: 0.8em; margin-left: 8px; white-space: nowrap; }

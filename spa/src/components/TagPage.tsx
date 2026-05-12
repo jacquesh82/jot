@@ -3,10 +3,11 @@ import * as api from "../api";
 import { decryptBlock } from "../blocks/crypto";
 import { boardOf } from "../blocks/titleIndex";
 import { selectedNoteId } from "../selectedNote";
+import { timeAgo } from "../timeAgo";
 import { t } from "../i18n";
 
 interface Props { name: string }
-interface Row { block_id: string; note_id: string; plaintext: string; }
+interface Row { block_id: string; note_id: string; plaintext: string; updated_at?: string; }
 
 export function TagPage({ name }: Props) {
   const [rows, setRows] = useState<Row[]>([]);
@@ -22,7 +23,7 @@ export function TagPage({ name }: Props) {
             const r = await fetch(`/blocks/${bid}`, { headers: { Authorization: `Bearer ${localStorage.getItem("token") ?? ""}` } }).then(x => x.json());
             const board = boardOf(r.note_id) ?? "";
             const text = board ? await decryptBlock(board, r.note_id, r.content) : "(unreadable)";
-            out.push({ block_id: bid, note_id: r.note_id, plaintext: text });
+            out.push({ block_id: bid, note_id: r.note_id, plaintext: text, updated_at: r.updated_at });
           } catch {}
         }
         setRows(out);
@@ -50,7 +51,8 @@ export function TagPage({ name }: Props) {
       <ul>
         {rows.map(r => (
           <li key={r.block_id} onClick={() => (selectedNoteId.value = r.note_id)} style={{ cursor: "pointer" }}>
-            {r.plaintext}
+            <span class="tag-row-text">{r.plaintext}</span>
+            {r.updated_at && <span class="tag-row-date">{timeAgo(r.updated_at)}</span>}
           </li>
         ))}
       </ul>

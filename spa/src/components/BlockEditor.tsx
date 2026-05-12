@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { render } from "preact";
 import type { JSX } from "preact";
 import * as api from "../api";
@@ -127,7 +127,32 @@ export function BlockEditor({ noteId, boardId }: Props) {
     setFlat(all);
   };
 
-  useEffect(() => { refresh(); }, [noteId]);
+  // Auto-create an empty first block when a note has none, then refresh.
+  // Logseq-style: pages are never empty — there's always at least one block to type into.
+  // Tracked per noteId so we don't loop if the create fails.
+  const bootstrappedNotes = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    (async () => {
+      try {
+        const dtos = await api.listBlocks(noteId);
+        if (dtos.length === 0 && !bootstrappedNotes.current.has(noteId)) {
+          bootstrappedNotes.current.add(noteId);
+          try {
+            const ct = await encryptBlock(boardId, noteId, "");
+            const created = await api.createBlock(noteId, {
+              parent_id: null, position: 1, block_type: "text", content_b64: ct,
+            });
+            await refresh();
+            setActive(created.id);
+            setEditingBlockId(created.id);
+            focusBlock(created.id);
+            return;
+          } catch (e) { console.warn("auto-create first block failed", e); }
+        }
+        await refresh();
+      } catch (e) { console.warn("initial load failed", e); }
+    })();
+  }, [noteId]);
 
   useEffect(() => {
     const off = api.connectWs((evt) => {
