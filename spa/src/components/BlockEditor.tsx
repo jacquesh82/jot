@@ -423,12 +423,19 @@ export function BlockEditor({ noteId, boardId }: Props) {
               replaced = text.replace(/(^|\s)#([A-Za-z0-9_\-]*)$/, `$1#${label}`);
             }
             el.innerText = replaced;
+            // Keep focus and place caret at the end so the user can continue typing.
+            // The natural onBlur (whenever it fires later) will persist the change.
+            el.focus();
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            range.collapse(false);
+            const sel = window.getSelection();
+            sel?.removeAllRanges();
+            sel?.addRange(range);
             setAutocomplete(null);
-            el.blur();
             if (isNew && autocomplete.trigger === "page") {
-              try {
-                await createPageWithTitle(label);
-              } catch (e) { console.warn("create page failed", e); }
+              // Page creation runs in the background; it doesn't affect the editor caret.
+              createPageWithTitle(label).catch(e => console.warn("create page failed", e));
             }
           }}
         />
