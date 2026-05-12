@@ -46,8 +46,13 @@ impl Db {
     }
 
     pub async fn list_boards(&self, identity_id: Uuid) -> Result<Vec<Board>, StorageError> {
+        // Only return regular (kanban-style) boards. Special boards (board_kind in
+        // 'journal', 'pages') are accessed via dedicated routes and should not pollute
+        // the user-facing board list.
         let rows = sqlx::query(
-            "SELECT id, identity_id, name, position, created_at FROM boards WHERE identity_id = ? ORDER BY position ASC",
+            "SELECT id, identity_id, name, position, created_at FROM boards
+             WHERE identity_id = ? AND board_kind = 'regular'
+             ORDER BY position ASC",
         )
         .bind(identity_id.to_string())
         .fetch_all(&self.0)
