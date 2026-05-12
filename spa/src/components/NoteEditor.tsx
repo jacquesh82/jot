@@ -34,7 +34,13 @@ interface Props {
 type ViewMode = "raw" | "preview";
 
 export function NoteEditor({ onDeleted, onEncrypted }: Props = {}) {
-  const noteId = selectedNoteId.value;
+  // Explicit subscription to the signal — guarantees a re-render when the value
+  // changes even when the component is mounted at the App root.
+  const [noteId, setNoteIdState] = useState<string | null>(selectedNoteId.value);
+  useEffect(() => {
+    const unsub = selectedNoteId.subscribe((v) => setNoteIdState(v));
+    return () => unsub();
+  }, []);
   const [content, setContent] = useState("");
   const [draft, setDraft] = useState("");
   const [mode, setMode] = useState<ViewMode>("raw");
