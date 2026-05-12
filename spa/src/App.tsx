@@ -50,7 +50,11 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const onChange = () => setRoute(parseHash());
+    const onChange = () => {
+      // Sidebar navigation = close the currently open note.
+      selectedNoteId.value = null;
+      setRoute(parseHash());
+    };
     window.addEventListener("hashchange", onChange);
     return () => window.removeEventListener("hashchange", onChange);
   }, []);
