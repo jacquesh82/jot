@@ -9,6 +9,7 @@ import { DeviceRegister } from "./components/DeviceRegister";
 import { TagPage } from "./components/TagPage";
 import { JournalPage } from "./components/JournalPage";
 import { LibraryPage } from "./components/LibraryPage";
+import { NoteEditor } from "./components/NoteEditor";
 import { loadAll as loadTitleIndex } from "./blocks/titleIndex";
 
 type RouteView = "journal" | "library" | "board" | "shared-board" | "devices" | "stats" | "whoami" | "shared" | "register" | "tag";
@@ -84,6 +85,8 @@ export function App() {
       ) : (
         <JournalPage date={route.journalDate} />
       )}
+      {/* Note editor side-panel — mounted globally so any view can open a note. */}
+      <NoteEditor />
     </Layout>
   );
 }

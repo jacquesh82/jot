@@ -25,13 +25,15 @@ import { decryptBlock } from "../blocks/crypto";
 import { timeAgo } from "../timeAgo";
 
 interface Props {
-  onDeleted: (id: string) => void;
+  /** Optional callbacks. NoteEditor ALSO dispatches "note-deleted" and
+   *  "note-encrypted" window events so any list elsewhere can refresh. */
+  onDeleted?: (id: string) => void;
   onEncrypted?: (id: string) => void;
 }
 
 type ViewMode = "raw" | "preview";
 
-export function NoteEditor({ onDeleted, onEncrypted }: Props) {
+export function NoteEditor({ onDeleted, onEncrypted }: Props = {}) {
   const noteId = selectedNoteId.value;
   const [content, setContent] = useState("");
   const [draft, setDraft] = useState("");
@@ -138,6 +140,7 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props) {
       setIsEncrypted(true);
       toast(t("editor.noteEncrypted"), "success");
       onEncrypted?.(noteId);
+      window.dispatchEvent(new CustomEvent("note-encrypted", { detail: { id: noteId } }));
     } catch (e) {
       toast(String(e), "error");
     } finally {
@@ -170,8 +173,10 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props) {
     try {
       await deleteNote(noteId);
       toast(t("editor.noteDeleted"), "success");
+      const deletedId = noteId;
       selectedNoteId.value = null;
-      onDeleted(noteId);
+      onDeleted?.(deletedId);
+      window.dispatchEvent(new CustomEvent("note-deleted", { detail: { id: deletedId } }));
     } catch (e) {
       toast(String(e), "error");
     }

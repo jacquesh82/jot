@@ -38,10 +38,19 @@ export function NoteList({ boardId, readOnly = false }: Props) {
     load();
     stopWs.current = connectWs(onWs);
     const onTitleChanged = () => load();
+    const onNoteDeleted = (e: Event) => {
+      const id = (e as CustomEvent).detail?.id;
+      if (id) setNotes(p => p.filter(n => n.id !== id));
+    };
+    const onNoteEncrypted = () => load();
     window.addEventListener("note-title-changed", onTitleChanged);
+    window.addEventListener("note-deleted", onNoteDeleted);
+    window.addEventListener("note-encrypted", onNoteEncrypted);
     return () => {
       stopWs.current?.();
       window.removeEventListener("note-title-changed", onTitleChanged);
+      window.removeEventListener("note-deleted", onNoteDeleted);
+      window.removeEventListener("note-encrypted", onNoteEncrypted);
     };
   }, [boardId]);
 
@@ -311,10 +320,8 @@ export function NoteList({ boardId, readOnly = false }: Props) {
         )}
       </div>
 
-      <NoteEditor
-        onDeleted={(id) => setNotes((p) => p.filter((n) => n.id !== id))}
-        onEncrypted={() => load()}
-      />
+      {/* NoteEditor is mounted globally in App.tsx so it works from any view.
+          We still pass list-local handlers via custom events. */}
     </div>
   );
 }
