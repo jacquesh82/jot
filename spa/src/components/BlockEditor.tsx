@@ -10,7 +10,7 @@ import { t } from "../i18n";
 import { SlashMenu } from "./SlashMenu";
 import { EmbedBlock } from "./EmbedBlock";
 import { renderBlockHtml } from "../blocks/render";
-import { makeClickHandler } from "../blocks/clickHandler";
+import { makeClickHandler, createPageWithTitle } from "../blocks/clickHandler";
 import { titleIndexVersion } from "../blocks/titleIndex";
 import { LinkAutocomplete, type Trigger as AutocompleteTrigger } from "./LinkAutocomplete";
 import { BacklinksSection } from "./BacklinksSection";
@@ -423,8 +423,7 @@ export function BlockEditor({ noteId, boardId }: Props) {
             el.blur();
             if (isNew && autocomplete.trigger === "page") {
               try {
-                const ct = await encryptBlock(boardId, noteId, label);
-                await api.createPage({ title_b64: ct, plaintext_title_lc: label.toLowerCase() });
+                await createPageWithTitle(label);
               } catch (e) { console.warn("create page failed", e); }
             }
           }}
