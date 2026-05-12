@@ -608,3 +608,11 @@ export async function reconcileTitle(title: string, note_id: string): Promise<{ 
   if (!r.ok) throw new Error(await r.text());
   return r.json();
 }
+
+export async function upsertEmbedding(block_id: string, plaintext: string): Promise<void> {
+  const r = await authedFetch(`${BASE}/embeddings/upsert`, {
+    method: "POST", body: JSON.stringify({ block_id, plaintext }),
+  });
+  // 403 means embeddings disabled — silent ignore
+  if (!r.ok && r.status !== 403) throw new Error(await r.text());
+}

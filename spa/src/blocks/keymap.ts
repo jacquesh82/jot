@@ -2,6 +2,8 @@ import * as api from "../api";
 import { encryptBlock } from "./crypto";
 import type { BlockNode } from "./tree";
 import { snapshotSubtree, recreateSubtree, type UndoStack } from "./undo";
+import { extractLinks } from "./links";
+import { snapshot as titleSnapshot } from "./titleIndex";
 
 export interface KeymapCtx {
   noteId: string;
@@ -117,6 +119,18 @@ export async function persistEdit(
   const oldType = block.block_type;
   const newType = block_type ?? oldType;
   await api.patchBlock(block.id, { content_b64: newCt, block_type: newType });
+
+  // Auto-extract links from new plaintext and replace the edge set
+  try {
+    const links = extractLinks(plaintext, titleSnapshot());
+    await api.putBlockLinks(block.id, links);
+  } catch (e) { console.warn("link extraction failed", e); }
+
+  // Best-effort embedding (403 if disabled, ignored)
+  if (plaintext.trim().length >= 30) {
+    api.upsertEmbedding(block.id, plaintext).catch(() => {});
+  }
+
   ctx.undoStack.push({
     label: "edit",
     undo: async () => {
