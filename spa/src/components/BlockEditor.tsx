@@ -7,6 +7,9 @@ import * as keymap from "../blocks/keymap";
 import { UndoStack } from "../blocks/undo";
 import { t } from "../i18n";
 import { SlashMenu } from "./SlashMenu";
+import { renderBlockHtml } from "../blocks/render";
+import { makeClickHandler } from "../blocks/clickHandler";
+import { titleIndexVersion } from "../blocks/titleIndex";
 import "./BlockEditor.css";
 
 interface Props { noteId: string; boardId: string; }
@@ -20,8 +23,12 @@ export function BlockEditor({ noteId, boardId }: Props) {
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [lastClicked, setLastClicked] = useState<string | null>(null);
+  const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
+  // Re-render the JSX when the title index changes (unresolved → resolved links flip).
+  const _v = titleIndexVersion.value; void _v;
   // One stack per note open: switching notes resets undo history.
   const undoStack = useMemo(() => new UndoStack(), [noteId]);
+  const clickHandler = useMemo(() => makeClickHandler({ boardId, noteId }), [boardId, noteId]);
 
   // Wrap any async mutation so the badge reflects "saving…" → "saved".
   const withSaving = async <T,>(fn: () => Promise<T>): Promise<T> => {
@@ -256,11 +263,23 @@ export function BlockEditor({ noteId, boardId }: Props) {
         >•</span>
         <div
           class="block-content"
-          contentEditable
-          onFocus={() => { setActive(n.id); clearSelection(); }}
-          onBlur={(ev) => onBlur(n, (ev.target as HTMLElement).innerText)}
+          contentEditable={editingBlockId === n.id}
+          onFocus={() => { setActive(n.id); setEditingBlockId(n.id); clearSelection(); }}
+          onBlur={(ev) => {
+            onBlur(n, (ev.target as HTMLElement).innerText);
+            setEditingBlockId(prev => (prev === n.id ? null : prev));
+          }}
           onKeyDown={onKeyDown as any}
-          dangerouslySetInnerHTML={{ __html: escapeHtml(n.plaintext) }}
+          onMouseDown={(ev) => {
+            if ((ev.target as HTMLElement).closest("a")) return; // clicks on links navigate
+            if (editingBlockId !== n.id) setEditingBlockId(n.id);
+          }}
+          onClick={clickHandler as any}
+          dangerouslySetInnerHTML={
+            editingBlockId === n.id
+              ? { __html: escapeHtml(n.plaintext) }
+              : { __html: renderBlockHtml(n.plaintext) }
+          }
         />
       </div>
       {!n.collapsed && n.children.length > 0 && (

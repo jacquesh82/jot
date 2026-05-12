@@ -78,3 +78,10 @@
 .slash-menu button:hover {
   background: rgba(255,255,255,0.08);
 }
+
+.block-content .page-link { color: var(--accent, #4af); text-decoration: none; border-bottom: 1px dotted; cursor: pointer; }
+.block-content .page-link.unresolved { color: #ff9f0a; font-style: italic; }
+.block-content .block-link { color: var(--muted, #888); text-decoration: none; cursor: pointer; }
+.block-content .tag-link { color: #6cf; text-decoration: none; padding: 0 2px; border-radius: 3px; background: rgba(102, 204, 255, 0.08); cursor: pointer; }
+.flash-highlight { animation: flash 1.5s ease-out; }
+@keyframes flash { 0% { background: rgba(74,144,226,0.4); } 100% { background: transparent; } }
