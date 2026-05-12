@@ -994,6 +994,82 @@ impl JotClient {
         Ok(())
     }
 
+    /// Resolve a page title to a note id by fetching the title list, decrypting locally,
+    /// and matching lowercase. Returns Ok(None) when no match is found.
+    pub async fn resolve_page(&self, title: &str) -> Result<Option<Uuid>, CliError> {
+        use base64::Engine;
+        let auth = self.auth_header()?;
+        let resp = self
+            .inner
+            .get(format!("{}/notes/titles", self.base_url))
+            .header("Authorization", auth)
+            .send()
+            .await?;
+        if !resp.status().is_success() {
+            return Err(CliError::Server(resp.status().to_string()));
+        }
+        let rows: serde_json::Value = resp.json().await?;
+        let arr = rows
+            .as_array()
+            .ok_or_else(|| CliError::Server("bad /notes/titles response".into()))?;
+        let lc_target = title.trim().to_lowercase();
+        for row in arr {
+            let Some(id) = row.get("id").and_then(|v| v.as_str()) else { continue };
+            let Some(board_id) = row.get("board_id").and_then(|v| v.as_str()) else { continue };
+            let Some(title_b64) = row.get("title_b64").and_then(|v| v.as_str()) else { continue };
+            let ct = match base64::engine::general_purpose::STANDARD.decode(title_b64) {
+                Ok(b) => b,
+                Err(_) => continue,
+            };
+            let board_uuid = match Uuid::parse_str(board_id) {
+                Ok(u) => u,
+                Err(_) => continue,
+            };
+            let note_uuid = match Uuid::parse_str(id) {
+                Ok(u) => u,
+                Err(_) => continue,
+            };
+            match self.decrypt_with_note_dek(board_uuid, note_uuid, &ct).await {
+                Ok(plain) => {
+                    if String::from_utf8_lossy(&plain).trim().to_lowercase() == lc_target {
+                        return Ok(Some(note_uuid));
+                    }
+                }
+                Err(_) => continue,
+            }
+        }
+        Ok(None)
+    }
+
+    /// Create a new page (note in the user's Pages board) with the given plaintext title.
+    /// The server auto-creates the Pages board if needed; we pre-generate a note_id and
+    /// then PATCH the encrypted title once we know the assigned board_id.
+    pub async fn create_page(&self, title: &str) -> Result<(Uuid, Uuid), CliError> {
+        let note_id = Uuid::new_v4();
+        // Step 1: ask server to create the page (with empty title) so we learn the board_id.
+        let resp = self
+            .post_json(
+                "/pages",
+                &serde_json::json!({
+                    "title_b64": "",
+                    "plaintext_title_lc": title.trim().to_lowercase(),
+                    "note_id": note_id.to_string(),
+                }),
+            )
+            .await?;
+        let board_id_str = resp
+            .get("board_id")
+            .and_then(|v| v.as_str())
+            .ok_or_else(|| CliError::Server("missing board_id in /pages response".into()))?;
+        let board_id = Uuid::parse_str(board_id_str)
+            .map_err(|_| CliError::Server("bad board id".into()))?;
+
+        // Step 2: encrypt title with derived DEK and PATCH /notes/:id/title.
+        // (set_note_title takes plaintext and handles encryption itself.)
+        self.set_note_title(note_id, title).await?;
+        Ok((note_id, board_id))
+    }
+
     pub async fn block_backlinks(&self, id: Uuid) -> Result<serde_json::Value, CliError> {
         let auth = self.auth_header()?;
         let resp = self

@@ -115,6 +115,11 @@ enum Command {
         #[command(subcommand)]
         cmd: commands::note::NoteCmd,
     },
+    /// Page operations (resolve title, create)
+    Page {
+        #[command(subcommand)]
+        cmd: commands::page::PageCmd,
+    },
     /// Launch the TUI
     Tui,
     /// Permanently delete this account and all associated data
@@ -161,6 +166,7 @@ async fn main() -> Result<(), CliError> {
         Command::Migrate => commands::migrate::run().await,
         Command::Block { cmd } => commands::block::run(cmd).await,
         Command::Note { cmd } => commands::note::run(cmd).await,
+        Command::Page { cmd } => commands::page::run(cmd).await,
         Command::Tui => tui::run_tui().await,
         Command::DeleteAccount => commands::account_delete::run().await,
     }

@@ -8,6 +8,7 @@ pub mod list;
 pub mod migrate;
 pub mod new;
 pub mod note;
+pub mod page;
 pub mod read;
 pub mod serve;
 pub mod share;
