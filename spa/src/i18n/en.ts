@@ -169,6 +169,13 @@ export const en: Record<string, string> = {
   "block.history.empty": "No versions yet.",
   "block.history.emptyContent": "(empty)",
   "block.history.restore": "Restore",
+  "block.comments.title": "Comments",
+  "block.comments.loading": "Loading…",
+  "block.comments.empty": "No comments yet.",
+  "block.comments.placeholder": "Add a comment…",
+  "block.comments.post": "Post",
+  "block.comments.posting": "Posting…",
+  "block.comments.delete": "Delete comment",
 
   // Backlinks
   "backlinks.linked": "Linked references",

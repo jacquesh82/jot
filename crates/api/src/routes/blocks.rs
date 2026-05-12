@@ -423,6 +423,122 @@ pub async fn list_versions(
     ))
 }
 
+#[derive(Serialize, ToSchema)]
+pub struct BlockCommentDto {
+    pub id: String,
+    pub block_id: String,
+    pub author_id: String,
+    pub content_b64: String,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct CreateCommentBody {
+    pub content_b64: String,
+}
+
+fn comment_to_dto(c: &storage::db::block_comments::BlockComment) -> BlockCommentDto {
+    let b64 = base64::engine::general_purpose::STANDARD;
+    BlockCommentDto {
+        id: c.id.to_string(),
+        block_id: c.block_id.to_string(),
+        author_id: c.author_id.to_string(),
+        content_b64: b64.encode(&c.content),
+        created_at: c.created_at.to_rfc3339(),
+        updated_at: c.updated_at.to_rfc3339(),
+    }
+}
+
+pub async fn list_comments(
+    State(state): State<AppState>,
+    auth: AuthenticatedDevice,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Vec<BlockCommentDto>>, ApiError> {
+    let b = state.db.get_block(id).await?.ok_or(ApiError::NotFound)?;
+    let perm = state
+        .db
+        .note_permission_for(b.note_id.to_string().as_str(), &auth.0.identity_id)
+        .await?;
+    if !permission_allows(&perm, "read") {
+        return Err(ApiError::Forbidden("no read on owning note".into()));
+    }
+    let cs = state.db.list_block_comments(id).await?;
+    Ok(Json(cs.iter().map(comment_to_dto).collect()))
+}
+
+pub async fn create_comment(
+    State(state): State<AppState>,
+    auth: AuthenticatedDevice,
+    Path(id): Path<Uuid>,
+    Json(body): Json<CreateCommentBody>,
+) -> Result<(StatusCode, Json<BlockCommentDto>), ApiError> {
+    let b = state.db.get_block(id).await?.ok_or(ApiError::NotFound)?;
+    require_write(&state, b.note_id, &auth.0.identity_id).await?;
+    let author = Uuid::parse_str(&auth.0.identity_id)
+        .map_err(|_| ApiError::BadRequest("bad identity".into()))?;
+    let content = decode_b64(&body.content_b64)?;
+    let now = Utc::now();
+    let c = storage::db::block_comments::BlockComment {
+        id: Uuid::new_v4(),
+        block_id: id,
+        author_id: author,
+        content,
+        created_at: now,
+        updated_at: now,
+    };
+    state.db.insert_block_comment(&c).await?;
+    Ok((StatusCode::CREATED, Json(comment_to_dto(&c))))
+}
+
+pub async fn delete_comment(
+    State(state): State<AppState>,
+    auth: AuthenticatedDevice,
+    Path((block_id, comment_id)): Path<(Uuid, Uuid)>,
+) -> Result<StatusCode, ApiError> {
+    let b = state.db.get_block(block_id).await?.ok_or(ApiError::NotFound)?;
+    let c = state
+        .db
+        .get_block_comment(comment_id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    if c.block_id != block_id {
+        return Err(ApiError::BadRequest(
+            "comment does not belong to this block".into(),
+        ));
+    }
+    let perm = state
+        .db
+        .note_permission_for(b.note_id.to_string().as_str(), &auth.0.identity_id)
+        .await?;
+    let is_author = c.author_id.to_string() == auth.0.identity_id;
+    if !is_author && !permission_allows(&perm, "delete") {
+        return Err(ApiError::Forbidden(
+            "only the author or someone with delete on the note can remove this".into(),
+        ));
+    }
+    state.db.delete_block_comment(comment_id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn comment_counts(
+    State(state): State<AppState>,
+    auth: AuthenticatedDevice,
+    Path(note_id): Path<Uuid>,
+) -> Result<Json<std::collections::HashMap<String, i64>>, ApiError> {
+    let perm = state
+        .db
+        .note_permission_for(note_id.to_string().as_str(), &auth.0.identity_id)
+        .await?;
+    if !permission_allows(&perm, "read") {
+        return Err(ApiError::Forbidden("no read on this note".into()));
+    }
+    let pairs = state.db.comment_counts_for_note(note_id).await?;
+    Ok(Json(
+        pairs.into_iter().map(|(id, n)| (id.to_string(), n)).collect(),
+    ))
+}
+
 pub async fn restore_version(
     State(state): State<AppState>,
     auth: AuthenticatedDevice,

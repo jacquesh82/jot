@@ -93,6 +93,15 @@ pub fn build(state: AppState) -> Router {
             post(blocks::restore_version),
         )
         .route("/notes/:id/backlinks", get(blocks::note_backlinks))
+        .route(
+            "/blocks/:id/comments",
+            get(blocks::list_comments).post(blocks::create_comment),
+        )
+        .route(
+            "/blocks/:block_id/comments/:comment_id",
+            delete(blocks::delete_comment),
+        )
+        .route("/notes/:id/comment-counts", get(blocks::comment_counts))
         .route("/tags", get(tags::list_tags))
         .route("/tags/:name", put(tags::put_tag))
         .route("/tags/:name/blocks", get(tags::blocks_with_tag))

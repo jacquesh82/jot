@@ -16,6 +16,7 @@ import { LinkAutocomplete, type Trigger as AutocompleteTrigger } from "./LinkAut
 import { BacklinksSection } from "./BacklinksSection";
 import { SuggestionsSection } from "./SuggestionsSection";
 import { BlockHistoryModal } from "./BlockHistoryModal";
+import { BlockCommentsModal } from "./BlockCommentsModal";
 import "./BlockEditor.css";
 
 function caretOffset(root: HTMLElement, sel: Selection): number {
@@ -43,6 +44,8 @@ export function BlockEditor({ noteId, boardId }: Props) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulletMenu, setBulletMenu] = useState<{ blockId: string; x: number; y: number } | null>(null);
   const [historyForBlockId, setHistoryForBlockId] = useState<string | null>(null);
+  const [commentsForBlockId, setCommentsForBlockId] = useState<string | null>(null);
+  const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const [lastClicked, setLastClicked] = useState<string | null>(null);
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
   const [autocomplete, setAutocomplete] = useState<{
@@ -118,6 +121,11 @@ export function BlockEditor({ noteId, boardId }: Props) {
     } catch (e) { console.warn("save title failed", e); }
   };
 
+  const refreshCommentCounts = async () => {
+    try { setCommentCounts(await api.fetchCommentCounts(noteId)); }
+    catch { setCommentCounts({}); }
+  };
+
   const refresh = async () => {
     const dtos = await api.listBlocks(noteId);
     const tree = buildTree(dtos);
@@ -128,6 +136,7 @@ export function BlockEditor({ noteId, boardId }: Props) {
     }));
     setRoots(tree);
     setFlat(all);
+    refreshCommentCounts();
   };
 
   // `loaded` gates the auto-create-empty-block effect so it never fires before
@@ -325,8 +334,9 @@ export function BlockEditor({ noteId, boardId }: Props) {
     >
       <div class="block-line" style={{ paddingLeft: `${depth * 24}px` }}>
         <span
-          class="block-bullet"
+          class={`block-bullet ${commentCounts[n.id] ? "has-comments" : ""}`}
           data-id={n.id}
+          data-comment-count={commentCounts[n.id] ?? ""}
           draggable
           onClick={(e) => onBulletClick(e as MouseEvent, n.id)}
           onContextMenu={(e) => {
@@ -478,6 +488,10 @@ export function BlockEditor({ noteId, boardId }: Props) {
               setBulletMenu(null);
             }}>{t("block.history.title")}</button>
             <button onClick={() => {
+              setCommentsForBlockId(bulletMenu.blockId);
+              setBulletMenu(null);
+            }}>{t("block.comments.title")}</button>
+            <button onClick={() => {
               setSelected(new Set([bulletMenu.blockId]));
               setBulletMenu(null);
               // Trigger delete via the standard keymap; one-shot replacement of confirm-then-delete.
@@ -504,6 +518,15 @@ export function BlockEditor({ noteId, boardId }: Props) {
           boardId={boardId}
           onClose={() => setHistoryForBlockId(null)}
           onRestored={() => refresh()}
+        />
+      )}
+      {commentsForBlockId && (
+        <BlockCommentsModal
+          blockId={commentsForBlockId}
+          noteId={noteId}
+          boardId={boardId}
+          onClose={() => setCommentsForBlockId(null)}
+          onChanged={refreshCommentCounts}
         />
       )}
     </div>

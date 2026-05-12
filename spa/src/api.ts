@@ -717,3 +717,37 @@ export async function restoreBlockVersion(blockId: string, versionId: string): P
   const r = await authedFetch(`${BASE}/blocks/${blockId}/versions/${versionId}/restore`, { method: "POST" });
   if (!r.ok) throw new Error(await r.text());
 }
+
+export interface BlockCommentDto {
+  id: string;
+  block_id: string;
+  author_id: string;
+  content_b64: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export async function listBlockComments(blockId: string): Promise<BlockCommentDto[]> {
+  const r = await authedFetch(`${BASE}/blocks/${blockId}/comments`);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+export async function createBlockComment(blockId: string, content_b64: string): Promise<BlockCommentDto> {
+  const r = await authedFetch(`${BASE}/blocks/${blockId}/comments`, {
+    method: "POST", body: JSON.stringify({ content_b64 }),
+  });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+export async function deleteBlockComment(blockId: string, commentId: string): Promise<void> {
+  const r = await authedFetch(`${BASE}/blocks/${blockId}/comments/${commentId}`, { method: "DELETE" });
+  if (!r.ok) throw new Error(await r.text());
+}
+
+export async function fetchCommentCounts(noteId: string): Promise<Record<string, number>> {
+  const r = await authedFetch(`${BASE}/notes/${noteId}/comment-counts`);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}

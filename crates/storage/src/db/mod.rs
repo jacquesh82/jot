@@ -1,3 +1,4 @@
+pub mod block_comments;
 pub mod block_embeddings;
 pub mod block_links;
 pub mod block_versions;
