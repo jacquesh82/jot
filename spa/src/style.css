@@ -464,15 +464,21 @@ textarea.note-editor {
 
 /* ── Note panel (right sidebar) ──────────────────────────────────────────────── */
 .note-panel {
+  /* Mounted globally at App level, so position fixed-right so it overlays
+     any central view (Library, Journal, board, tag page…). */
+  position: fixed;
+  top: var(--header-h, 56px);
+  right: 0;
+  bottom: var(--footer-h, 36px);
   width: 0;
-  flex-shrink: 0;
   overflow: hidden;
   transition: width 0.18s ease;
   background: var(--surface);
   border-left: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  position: relative;
+  z-index: 50;
+  box-shadow: -4px 0 12px rgba(0,0,0,0.25);
 }
 
 .note-panel.open {
