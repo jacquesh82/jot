@@ -22,6 +22,7 @@ export function LinkAutocomplete({ trigger, query, position, onPick, onClose }: 
       if (trigger === "page") {
         const titles = Array.from(titleSnapshot().keys());
         const matches = titles.filter(t => t.startsWith(q)).slice(0, 5).map(label => ({ label, isExisting: true }));
+        // Always offer a "Create" entry when the query is non-empty and isn't already present.
         if (q && !matches.some(m => m.label === q)) matches.push({ label: query, isExisting: false });
         setItems(matches);
       } else {
@@ -39,11 +40,24 @@ export function LinkAutocomplete({ trigger, query, position, onPick, onClose }: 
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (items.length === 0) return;
-      if (e.key === "ArrowDown") { e.preventDefault(); setActive(a => (a + 1) % items.length); }
-      else if (e.key === "ArrowUp") { e.preventDefault(); setActive(a => (a - 1 + items.length) % items.length); }
-      else if (e.key === "Enter") { e.preventDefault(); const it = items[active]; if (it) onPick(it.label, !it.isExisting); }
-      else if (e.key === "Escape") { e.preventDefault(); onClose(); }
+      // Always intercept these keys when the dropdown is mounted, even if items is empty,
+      // so they don't bleed through to the BlockEditor's onKeyDown (which would create a
+      // new block on Enter, indent on Tab, etc.).
+      if (e.key === "ArrowDown") {
+        e.preventDefault(); e.stopPropagation();
+        if (items.length > 0) setActive(a => (a + 1) % items.length);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault(); e.stopPropagation();
+        if (items.length > 0) setActive(a => (a - 1 + items.length) % items.length);
+      } else if (e.key === "Enter" || e.key === "Tab") {
+        if (items.length === 0) return;
+        e.preventDefault(); e.stopPropagation();
+        const it = items[active];
+        if (it) onPick(it.label, !it.isExisting);
+      } else if (e.key === "Escape") {
+        e.preventDefault(); e.stopPropagation();
+        onClose();
+      }
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
