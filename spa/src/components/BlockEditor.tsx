@@ -40,6 +40,7 @@ export function BlockEditor({ noteId, boardId }: Props) {
   const [title, setTitle] = useState("");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulletMenu, setBulletMenu] = useState<{ blockId: string; x: number; y: number } | null>(null);
   const [lastClicked, setLastClicked] = useState<string | null>(null);
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
   const [autocomplete, setAutocomplete] = useState<{
@@ -326,6 +327,10 @@ export function BlockEditor({ noteId, boardId }: Props) {
           data-id={n.id}
           draggable
           onClick={(e) => onBulletClick(e as MouseEvent, n.id)}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            setBulletMenu({ blockId: n.id, x: (e as MouseEvent).clientX, y: (e as MouseEvent).clientY });
+          }}
           onDragStart={(e) => {
             (e as DragEvent).dataTransfer!.setData("text/block-id", n.id);
           }}
@@ -453,6 +458,28 @@ export function BlockEditor({ noteId, boardId }: Props) {
             }
           }}
         />
+      )}
+      {bulletMenu && (
+        <>
+          <div class="bullet-menu-backdrop" onClick={() => setBulletMenu(null)} />
+          <div class="bullet-menu" style={{ left: `${bulletMenu.x}px`, top: `${bulletMenu.y}px` }}>
+            <button onClick={() => {
+              navigator.clipboard.writeText(`((${bulletMenu.blockId}))`);
+              setBulletMenu(null);
+            }}>{t("block.copyRef")}</button>
+            <button onClick={() => {
+              navigator.clipboard.writeText(`!((${bulletMenu.blockId}))`);
+              setBulletMenu(null);
+            }}>{t("block.copyEmbed")}</button>
+            <button onClick={() => {
+              setSelected(new Set([bulletMenu.blockId]));
+              setBulletMenu(null);
+              // Trigger delete via the standard keymap; one-shot replacement of confirm-then-delete.
+              withSaving(() => keymap.deleteMany(ctx(), [bulletMenu.blockId]));
+              setSelected(new Set());
+            }} class="danger">{t("block.delete")}</button>
+          </div>
+        </>
       )}
       {slashFor && (
         <SlashMenu

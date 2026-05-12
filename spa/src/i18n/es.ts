@@ -161,6 +161,9 @@ export const es: Record<string, string> = {
   "block.type.quote": "Cita",
   "block.type.code": "Bloque de código",
   "block.type.divider": "Separador",
+  "block.copyRef": "Copiar referencia",
+  "block.copyEmbed": "Copiar embed",
+  "block.delete": "Eliminar bloque",
 
   // Backlinks
   "backlinks.linked": "Referencias enlazadas",

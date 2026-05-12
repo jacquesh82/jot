@@ -95,6 +95,13 @@
 .link-autocomplete button:hover { background: rgba(255,255,255,0.06); }
 .link-autocomplete button.active { background: var(--accent, #4af); color: #fff; }
 .link-autocomplete button.active:hover { background: var(--accent, #4af); }
+
+.bullet-menu-backdrop { position: fixed; inset: 0; z-index: 1099; }
+.bullet-menu { position: fixed; z-index: 1100; background: var(--surface, #1a1a1a); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 4px; min-width: 180px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+.bullet-menu button { display: block; width: 100%; background: transparent; border: none; color: inherit; text-align: left; padding: 6px 12px; border-radius: 4px; cursor: pointer; font: inherit; }
+.bullet-menu button:hover { background: rgba(255,255,255,0.08); }
+.bullet-menu button.danger { color: #ff6b6b; }
+.bullet-menu button.danger:hover { background: rgba(255,107,107,0.12); }
 .ac-empty { color: var(--muted, #888); padding: 4px 10px; }
 
 .backlinks-section { margin-top: 24px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 12px; }
