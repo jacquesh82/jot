@@ -12,7 +12,21 @@ import { EmbedBlock } from "./EmbedBlock";
 import { renderBlockHtml } from "../blocks/render";
 import { makeClickHandler } from "../blocks/clickHandler";
 import { titleIndexVersion } from "../blocks/titleIndex";
+import { LinkAutocomplete, type Trigger as AutocompleteTrigger } from "./LinkAutocomplete";
 import "./BlockEditor.css";
+
+function caretOffset(root: HTMLElement, sel: Selection): number {
+  const range = sel.getRangeAt(0).cloneRange();
+  range.setStart(root, 0);
+  return range.toString().length;
+}
+function caretRect(sel: Selection): DOMRect {
+  const range = sel.getRangeAt(0).cloneRange();
+  range.collapse(true);
+  const rects = range.getClientRects();
+  if (rects.length > 0) return rects[0];
+  return new DOMRect(0, 0, 0, 0);
+}
 
 interface Props { noteId: string; boardId: string; }
 
@@ -26,6 +40,12 @@ export function BlockEditor({ noteId, boardId }: Props) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [lastClicked, setLastClicked] = useState<string | null>(null);
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
+  const [autocomplete, setAutocomplete] = useState<{
+    trigger: AutocompleteTrigger;
+    query: string;
+    position: { x: number; y: number };
+    blockId: string;
+  } | null>(null);
   // Re-render the JSX when the title index changes (unresolved → resolved links flip).
   const _v = titleIndexVersion.value; void _v;
   // One stack per note open: switching notes resets undo history.
@@ -283,6 +303,28 @@ export function BlockEditor({ noteId, boardId }: Props) {
             setEditingBlockId(prev => (prev === n.id ? null : prev));
           }}
           onKeyDown={onKeyDown as any}
+          onInput={(ev) => {
+            if (editingBlockId !== n.id) return;
+            const el = ev.target as HTMLElement;
+            const sel = window.getSelection();
+            if (!sel || !sel.focusNode) return;
+            const text = el.innerText;
+            const caret = caretOffset(el, sel);
+            const left = text.slice(0, caret);
+            const pageMatch = left.match(/\[\[([^\[\]\n]*)$/);
+            if (pageMatch) {
+              const rect = caretRect(sel);
+              setAutocomplete({ trigger: "page", query: pageMatch[1], position: { x: rect.left, y: rect.bottom + 4 }, blockId: n.id });
+              return;
+            }
+            const tagMatch = left.match(/(?:^|\s)#([A-Za-z0-9_\-]*)$/);
+            if (tagMatch) {
+              const rect = caretRect(sel);
+              setAutocomplete({ trigger: "tag", query: tagMatch[1], position: { x: rect.left, y: rect.bottom + 4 }, blockId: n.id });
+              return;
+            }
+            setAutocomplete(null);
+          }}
           onMouseDown={(ev) => {
             if ((ev.target as HTMLElement).closest("a")) return; // clicks on links navigate
             if (editingBlockId !== n.id) setEditingBlockId(n.id);
@@ -324,6 +366,35 @@ export function BlockEditor({ noteId, boardId }: Props) {
       }}>
         {roots.length === 0 ? <p class="block-empty">{t("block.empty")}</p> : roots.map(r => renderNode(r))}
       </div>
+      {autocomplete && (
+        <LinkAutocomplete
+          trigger={autocomplete.trigger}
+          query={autocomplete.query}
+          position={autocomplete.position}
+          onClose={() => setAutocomplete(null)}
+          onPick={async (label, isNew) => {
+            const blockId = autocomplete.blockId;
+            const el = document.querySelector(`.block-bullet[data-id="${CSS.escape(blockId)}"]`)?.parentElement?.querySelector(".block-content") as HTMLElement | null;
+            if (!el) { setAutocomplete(null); return; }
+            const text = el.innerText;
+            let replaced: string;
+            if (autocomplete.trigger === "page") {
+              replaced = text.replace(/\[\[([^\[\]\n]*)$/, `[[${label}]]`);
+            } else {
+              replaced = text.replace(/(^|\s)#([A-Za-z0-9_\-]*)$/, `$1#${label}`);
+            }
+            el.innerText = replaced;
+            setAutocomplete(null);
+            el.blur();
+            if (isNew && autocomplete.trigger === "page") {
+              try {
+                const ct = await encryptBlock(boardId, noteId, label);
+                await api.createPage({ title_b64: ct, plaintext_title_lc: label.toLowerCase() });
+              } catch (e) { console.warn("create page failed", e); }
+            }
+          }}
+        />
+      )}
       {slashFor && (
         <SlashMenu
           onClose={() => setSlashFor(null)}

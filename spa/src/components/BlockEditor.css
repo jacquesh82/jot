@@ -89,3 +89,8 @@
 .embed-loading { color: var(--muted, #888); }
 .embed-error { color: #ff9f0a; }
 .embed-content { color: var(--text, inherit); }
+
+.link-autocomplete { background: var(--surface, #1a1a1a); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 4px; min-width: 200px; z-index: 1100; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+.link-autocomplete button { display: block; width: 100%; background: transparent; border: none; color: inherit; text-align: left; padding: 4px 10px; border-radius: 4px; cursor: pointer; font: inherit; }
+.link-autocomplete button.active, .link-autocomplete button:hover { background: rgba(255,255,255,0.08); }
+.ac-empty { color: var(--muted, #888); padding: 4px 10px; }
