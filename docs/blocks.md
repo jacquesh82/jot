@@ -114,3 +114,5 @@ Two entry points:
   [`crates/cli/src/commands/block.rs`](../crates/cli/src/commands/block.rs).
 
 Migration is idempotent: once `schema_version = 1`, the note is skipped.
+
+See also: [docs/backlinks.md](./backlinks.md) for the backlink graph that builds on this schema.
