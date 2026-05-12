@@ -369,7 +369,13 @@ pub async fn get_blob(
             return Err(ApiError::Forbidden("no access to this note".into()));
         }
     }
-    let data = state.blobs.get(&note.blob_key).await?;
+    // Block-schema notes don't have a legacy content blob — return an empty body
+    // rather than 500. The legacy "content" path is only relevant for raw text/voice/image.
+    let data = match state.blobs.get(&note.blob_key).await {
+        Ok(b) => b,
+        Err(storage::StorageError::BlobNotFound(_)) => Vec::new(),
+        Err(e) => return Err(e.into()),
+    };
     Ok(([(header::CONTENT_TYPE, "application/octet-stream")], data))
 }
 
