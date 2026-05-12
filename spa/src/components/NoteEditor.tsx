@@ -100,14 +100,31 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props = {}) {
       let meta = await fetchNoteMeta(id);
       setBoardId(meta.board_id);
       setNoteType(meta.note_type);
+      setUpdatedAt(meta.updated_at ?? "");
+
+      const sv = meta.schema_version ?? 0;
+      // Block-schema text notes: skip the legacy blob fetch entirely — content lives in
+      // the blocks table and is loaded by BlockEditor. fetchNoteContent would otherwise
+      // 400/404 on /boards/:id/key and /notes/:id/dek for owners with no legacy blob.
+      if (meta.note_type === "text" && sv >= 1) {
+        setContent("");
+        setDraft("");
+        setIsEncrypted(true);
+        setSchemaVersion(sv);
+        try {
+          setHeaderTitle(meta.title_b64
+            ? await decryptBlock(meta.board_id, id, meta.title_b64)
+            : "");
+        } catch { setHeaderTitle(""); }
+        return;
+      }
+
       const { content: text, encrypted } = await fetchNoteContent(id);
       setContent(text);
       setDraft(text);
       setIsEncrypted(encrypted);
 
       // Auto-migrate legacy text notes (schema_version=0) to block structure (v1).
-      // Skip if already migrated this session to avoid re-running on re-render.
-      const sv = meta.schema_version ?? 0;
       if (meta.note_type === "text" && sv === 0 && !migratedRef.current.has(id)) {
         migratedRef.current.add(id);
         try {
@@ -124,14 +141,10 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props = {}) {
         }
       }
       setSchemaVersion(meta.schema_version ?? 0);
-      setUpdatedAt(meta.updated_at ?? "");
-      // Decrypt the title so the header shows something meaningful instead of the id slice.
       try {
-        if (meta.title_b64) {
-          setHeaderTitle(await decryptBlock(meta.board_id, id, meta.title_b64));
-        } else {
-          setHeaderTitle("");
-        }
+        setHeaderTitle(meta.title_b64
+          ? await decryptBlock(meta.board_id, id, meta.title_b64)
+          : "");
       } catch { setHeaderTitle(""); }
     } catch (e) {
       setLoadError(String(e));
