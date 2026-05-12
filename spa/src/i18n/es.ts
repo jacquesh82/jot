@@ -163,4 +163,8 @@ export const es: Record<string, string> = {
   // Backlinks
   "backlinks.linked": "Referencias enlazadas",
   "backlinks.empty": "Sin referencias.",
+
+  // Tag page
+  "tag.blocks": "bloques",
+  "tag.empty": "Aún sin bloques con esta etiqueta.",
 };

@@ -6,12 +6,13 @@ import { WhoamiPage } from "./components/WhoamiPage";
 import { StatsPage } from "./components/StatsPage";
 import { SharedNotesPage } from "./components/SharedNotesPage";
 import { DeviceRegister } from "./components/DeviceRegister";
+import { TagPage } from "./components/TagPage";
 import { Folder } from "lucide-react";
 import { t } from "./i18n";
 import { loadAll as loadTitleIndex } from "./blocks/titleIndex";
 
-type RouteView = "home" | "board" | "shared-board" | "devices" | "stats" | "whoami" | "shared" | "register";
-interface Route { view: RouteView; boardId?: string }
+type RouteView = "home" | "board" | "shared-board" | "devices" | "stats" | "whoami" | "shared" | "register" | "tag";
+interface Route { view: RouteView; boardId?: string; tagName?: string }
 
 function parseHash(): Route {
   const h = location.hash.replace(/^#\/?/, "");
@@ -23,12 +24,14 @@ function parseHash(): Route {
   if (h === "shared")   return { view: "shared" };
   if (h.startsWith("board/")) return { view: "board", boardId: h.slice(6) };
   if (h.startsWith("shared-board/")) return { view: "shared-board", boardId: h.slice(13) };
+  if (h.startsWith("tag/")) return { view: "tag", tagName: decodeURIComponent(h.slice(4)) };
   return { view: "home" };
 }
 
 function activeRouteKey(route: Route): string {
   if (route.view === "board" && route.boardId) return `board/${route.boardId}`;
   if (route.view === "shared-board" && route.boardId) return `shared-board/${route.boardId}`;
+  if (route.view === "tag" && route.tagName) return `tag/${route.tagName}`;
   return route.view;
 }
 
@@ -71,6 +74,8 @@ export function App() {
         <WhoamiPage />
       ) : route.view === "shared" ? (
         <SharedNotesPage />
+      ) : route.view === "tag" && route.tagName ? (
+        <TagPage name={route.tagName} />
       ) : (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "60%", gap: "0.75rem", color: "var(--text-muted)" }}>
           <Folder size={40} strokeWidth={1} />

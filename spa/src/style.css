@@ -810,3 +810,12 @@ textarea.note-editor {
 .register-card h2 { margin-bottom: 1rem; font-size: 1.2rem; }
 .register-cmd { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.9rem; font-family: monospace; font-size: 0.88rem; margin: 0.5rem 0 1rem; word-break: break-all; }
 .register-hint { font-size: 0.8rem; color: var(--text-muted); }
+
+/* Virtual tag page */
+.tag-page { padding: 24px; }
+.tag-page header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.tag-page h1 { margin: 0; }
+.tag-page-count { color: var(--muted, #888); }
+.tag-page ul { list-style: none; padding: 0; }
+.tag-page li { padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.tag-page li:hover { background: rgba(255,255,255,0.04); }
