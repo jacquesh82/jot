@@ -167,4 +167,12 @@ export const en: Record<string, string> = {
   // Tag page
   "tag.blocks": "blocks",
   "tag.empty": "No blocks tagged yet.",
+
+  // Suggestions / Settings — embeddings
+  "suggestions.title": "Suggestions",
+  "suggestions.off": "Enable semantic suggestions in Settings to see related blocks.",
+  "settings.embeddings.title": "Semantic suggestions",
+  "settings.embeddings.label": "Enable semantic suggestions",
+  "settings.embeddings.warning": "Enabling this sends block plaintexts to the server for embedding. Block bodies and titles remain E2E-encrypted at rest. Continue?",
+  "settings.embeddings.indexed": "blocks indexed",
 };

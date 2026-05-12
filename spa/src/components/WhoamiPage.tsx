@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Link, Check, RefreshCw, X, Pencil, Save, Plus, Trash2, Copy, Shuffle, Download } from "lucide-react";
 import { initLink, confirmLink, getLinkStatus, decodeJwt, getIdentityMe, updateIdentityName, generateRandomName, exportData, createInvite, listInvites, revokeInvite, deleteAccount, type IdentityInfo, type InviteToken } from "../api";
+import * as api from "../api";
 import { QrCode } from "./QrCode";
 import { t, setLocale, localeSignal, type Locale } from "../i18n";
 
@@ -24,6 +25,17 @@ export function WhoamiPage() {
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [embStatus, setEmbStatus] = useState({ enabled: false, indexed: 0, total: 0 });
+  useEffect(() => { api.getEmbeddingStatus().then(setEmbStatus).catch(() => {}); }, []);
+  const toggleEmbeddings = async () => {
+    if (!embStatus.enabled) {
+      if (!confirm(t("settings.embeddings.warning"))) return;
+    }
+    try {
+      await api.setEmbeddingsEnabled(!embStatus.enabled);
+      setEmbStatus(s => ({ ...s, enabled: !s.enabled }));
+    } catch (e) { console.warn("toggle embeddings failed", e); }
+  };
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
@@ -365,6 +377,20 @@ export function WhoamiPage() {
           {t("whoami.languageAuto")}
         </p>
       </div>
+
+      {/* ── Semantic suggestions ── */}
+      <section class="whoami-section" style={{ marginTop: "1.5rem" }}>
+        <div class="page-title" style={{ marginBottom: "0.75rem" }}>
+          <h2 style={{ fontSize: "1rem" }}>{t("settings.embeddings.title")}</h2>
+        </div>
+        <label>
+          <input type="checkbox" checked={embStatus.enabled} onChange={toggleEmbeddings} />
+          {" "}{t("settings.embeddings.label")}
+        </label>
+        <p class="muted" style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: "0.35rem" }}>
+          {embStatus.indexed} / {embStatus.total} {t("settings.embeddings.indexed")}
+        </p>
+      </section>
 
       {/* ── Danger zone ── */}
       <div style={{ marginTop: "2rem", borderTop: "1px solid var(--danger)", paddingTop: "1rem" }}>

@@ -167,4 +167,12 @@ export const de: Record<string, string> = {
   // Tag page
   "tag.blocks": "Blöcke",
   "tag.empty": "Noch keine Blöcke mit diesem Tag.",
+
+  // Suggestions / Settings — embeddings
+  "suggestions.title": "Vorschläge",
+  "suggestions.off": "Aktiviere semantische Vorschläge in den Einstellungen, um verwandte Blöcke zu sehen.",
+  "settings.embeddings.title": "Semantische Vorschläge",
+  "settings.embeddings.label": "Semantische Vorschläge aktivieren",
+  "settings.embeddings.warning": "Beim Aktivieren werden Block-Inhalte zum Server gesendet, um Embeddings zu berechnen. Block-Körper und Titel bleiben E2E-verschlüsselt gespeichert. Fortfahren?",
+  "settings.embeddings.indexed": "Blöcke indexiert",
 };

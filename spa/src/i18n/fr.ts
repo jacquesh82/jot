@@ -167,4 +167,12 @@ export const fr: Record<string, string> = {
   // Tag page
   "tag.blocks": "blocs",
   "tag.empty": "Aucun bloc taggué.",
+
+  // Suggestions / Settings — embeddings
+  "suggestions.title": "Suggestions",
+  "suggestions.off": "Activez les suggestions sémantiques dans les paramètres pour voir les blocs liés.",
+  "settings.embeddings.title": "Suggestions sémantiques",
+  "settings.embeddings.label": "Activer les suggestions sémantiques",
+  "settings.embeddings.warning": "Activer cette option envoie le contenu en clair des blocs au serveur pour les embeddings. Le corps des blocs et les titres restent chiffrés E2E au repos. Continuer ?",
+  "settings.embeddings.indexed": "blocs indexés",
 };

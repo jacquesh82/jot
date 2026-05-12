@@ -103,3 +103,10 @@
 .backlinks-group ul { margin: 4px 0 0 18px; padding: 0; }
 .backlinks-group li { color: var(--text, inherit); padding: 2px 0; }
 .backlinks-empty { color: var(--muted, #888); padding: 8px 0; }
+
+.suggestions-section { margin-top: 16px; }
+.suggestions-section .suggestions-header { background: transparent; border: none; color: var(--muted, #888); font: inherit; cursor: pointer; padding: 4px 0; }
+.suggestions-section ul { list-style: none; padding: 0; }
+.suggestions-section li { display: flex; gap: 8px; padding: 4px 0; }
+.suggestions-section .score { color: var(--muted, #888); width: 40px; }
+.suggestions-off { color: var(--muted, #888); }

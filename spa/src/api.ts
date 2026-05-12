@@ -616,3 +616,30 @@ export async function upsertEmbedding(block_id: string, plaintext: string): Prom
   // 403 means embeddings disabled — silent ignore
   if (!r.ok && r.status !== 403) throw new Error(await r.text());
 }
+
+export interface EmbeddingStatus { enabled: boolean; indexed: number; total: number }
+
+export async function getEmbeddingStatus(): Promise<EmbeddingStatus> {
+  const r = await authedFetch(`${BASE}/embeddings/status`);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+export async function setEmbeddingsEnabled(enabled: boolean): Promise<void> {
+  const r = await authedFetch(`${BASE}/embeddings/enabled`, {
+    method: "PUT", body: JSON.stringify({ enabled }),
+  });
+  if (!r.ok) throw new Error(await r.text());
+}
+
+export interface SuggestionHit { block_id: string; source_note_id: string; score: number; snippet_b64: string }
+
+export async function suggestionsRelated(opts: { note_id?: string; tag?: string; top_k?: number }): Promise<SuggestionHit[]> {
+  const qs = new URLSearchParams();
+  if (opts.note_id) qs.set("note_id", opts.note_id);
+  if (opts.tag) qs.set("tag", opts.tag);
+  if (opts.top_k) qs.set("top_k", String(opts.top_k));
+  const r = await authedFetch(`${BASE}/suggestions/related?${qs}`);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
