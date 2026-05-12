@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import {
   X, Save, Share2, Trash2, Eye, Code, UserPlus, Check, Lock,
   Bold, Italic, Strikethrough, Heading1, Heading2, Heading3,
-  Code2, Quote, List, ListOrdered, Link2, Minus,
+  Code2, Quote, List, ListOrdered, Link2, Minus, ChevronLeft,
 } from "lucide-react";
 import { toast } from "../toast";
 import { t } from "../i18n";
@@ -377,15 +377,14 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props = {}) {
   const open = !!noteId;
 
   return (
-    <aside
-      class={`note-panel ${open ? "open" : ""} ${resizing ? "resizing" : ""}`}
-      style={open ? { width: `${panelWidth}px` } : undefined}
-    >
+    <aside class={`note-panel ${open ? "open" : ""}`}>
       {open && (
         <>
-          <div class="note-panel-resize-handle" onMouseDown={startResize} />
           {/* ── Header ── */}
           <div class="note-panel-header">
+            <button class="btn-icon" onClick={() => (selectedNoteId.value = null)} title={t("editor.back")} style={{ marginRight: "8px" }}>
+              <ChevronLeft size={16} />
+            </button>
             <span class="note-panel-id" title={noteId ?? ""}>
               {headerTitle || t("editor.untitled")}
               {updatedAt && <span class="note-panel-updated"> · {timeAgo(updatedAt)}</span>}

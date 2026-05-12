@@ -54,6 +54,7 @@ export const fr: Record<string, string> = {
   "editor.confirmDelete": "Confirmer la suppression",
   "editor.cancelDelete": "Annuler",
   "editor.deleteNote": "Supprimer la note",
+  "editor.back": "Retour",
   "editor.close": "Fermer",
   "editor.notePlaceholder": "Rédigez votre note…",
   "editor.untitled": "Sans titre",
