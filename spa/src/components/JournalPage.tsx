@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import * as api from "../api";
+import { encryptBlock } from "../blocks/crypto";
 import { BlockEditor } from "./BlockEditor";
 import { MiniCalendar } from "./MiniCalendar";
 import { t } from "../i18n";
@@ -48,6 +49,12 @@ export function JournalPage({ date }: Props) {
         const resp = await api.openJournal(selectedDate);
         setNoteId(resp.note_id);
         setBoardId(resp.board_id);
+        if (resp.created) {
+          try {
+            const ct = await encryptBlock(resp.board_id, resp.note_id, selectedDate);
+            await api.patchNoteTitle(resp.note_id, ct);
+          } catch { /* non-blocking */ }
+        }
       } catch (e) {
         console.warn("openJournal failed", e);
         setNoteId(null);

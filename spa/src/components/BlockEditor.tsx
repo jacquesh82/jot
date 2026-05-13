@@ -476,7 +476,11 @@ export function BlockEditor({ noteId, boardId }: Props) {
             if (n.block_type === "todo") await withSaving(() => keymap.changeType(ctx(), n.id, "todo_done"));
             else if (n.block_type === "todo_done") await withSaving(() => keymap.changeType(ctx(), n.id, "todo"));
           }}
-        />
+        >
+          {n.block_type === "bullet" ? "•" :
+           n.block_type === "todo" ? "☐" :
+           n.block_type === "todo_done" ? "☑" : null}
+        </span>
         <div
           class="block-content"
           contentEditable={editingBlockId === n.id}

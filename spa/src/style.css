@@ -874,9 +874,6 @@ textarea.note-editor {
 
 /* --- Per-type rendering via data-type on .block-row --- */
 
-/* bullet */
-.block-row[data-type="bullet"] > .block-line > .block-type-marker::before { content: "•"; color: var(--muted, #888); }
-
 /* headings */
 .block-row[data-type="h1"] > .block-line > .block-content { font-size: 1.8em; font-weight: 700; line-height: 1.2; }
 .block-row[data-type="h2"] > .block-line > .block-content { font-size: 1.4em; font-weight: 600; line-height: 1.25; }
@@ -888,8 +885,6 @@ textarea.note-editor {
   cursor: pointer;
   font-size: 1.1em;
 }
-.block-row[data-type="todo"] > .block-line > .block-type-marker::before { content: "☐"; }
-.block-row[data-type="todo_done"] > .block-line > .block-type-marker::before { content: "☑"; color: var(--accent, #4af); }
 .block-row[data-type="todo_done"] > .block-line > .block-content { text-decoration: line-through; opacity: 0.6; }
 
 /* quote */
