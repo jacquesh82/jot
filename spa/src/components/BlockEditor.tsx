@@ -76,15 +76,24 @@ export function BlockEditor({ noteId, boardId }: Props) {
     }
   };
 
-  // Focus a block's contentEditable and place the caret at the end.
-  // Scheduled on rAF so it runs AFTER the next render (refresh() triggers
-  // a re-render that destroys the previously-focused node).
-  const focusBlock = (id: string, attempts = 3) => {
-    requestAnimationFrame(() => {
-      const bullet = document.querySelector(`.block-bullet[data-id="${CSS.escape(id)}"]`);
+  // Pending focus target. Set by setActive() and consumed by a useEffect that
+  // runs AFTER Preact commits the current render. Using state (vs an immediate
+  // rAF call) guarantees the new block's DOM node is mounted with the right
+  // contentEditable attribute before we try to .focus() it — previously the
+  // rAF could fire before the commit and the focus call became a no-op,
+  // leaving the caret on whatever element the browser fell back to.
+  const [pendingFocus, setPendingFocus] = useState<string | null>(null);
+
+  const focusBlock = (id: string) => setPendingFocus(id);
+
+  useEffect(() => {
+    if (!pendingFocus) return;
+    let attempts = 0;
+    const tryFocus = () => {
+      const bullet = document.querySelector(`.block-bullet[data-id="${CSS.escape(pendingFocus)}"]`);
       const content = bullet?.parentElement?.querySelector(".block-content") as HTMLElement | null;
       if (!content) {
-        if (attempts > 0) focusBlock(id, attempts - 1);
+        if (attempts++ < 5) requestAnimationFrame(tryFocus);
         return;
       }
       content.focus();
@@ -94,8 +103,12 @@ export function BlockEditor({ noteId, boardId }: Props) {
       const sel = window.getSelection();
       sel?.removeAllRanges();
       sel?.addRange(range);
-    });
-  };
+      // Keep the new block within view but don't jump to the end of the document.
+      content.scrollIntoView({ block: "nearest", inline: "nearest" });
+      setPendingFocus(null);
+    };
+    tryFocus();
+  }, [pendingFocus, roots]);
 
   useEffect(() => {
     (async () => {
