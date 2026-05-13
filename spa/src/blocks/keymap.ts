@@ -51,6 +51,55 @@ function precedingSibling(blocks: BlockNode[], cur: BlockNode): BlockNode | null
   return idx > 0 ? siblings[idx - 1] : null;
 }
 
+/** Split the active block at the caret. "before" stays in the current block,
+ *  "after" goes into a brand-new sibling below. Caret lands at the start of
+ *  the new block (the editor's setActive will focus it). */
+export async function splitBlockAtCaret(
+  ctx: KeymapCtx,
+  block: BlockNode,
+  before: string,
+  after: string,
+) {
+  // 1) Truncate the current block to "before"
+  const newCtOld = await encryptBlock(ctx.boardId, ctx.noteId, before);
+  const oldCt = block.content;
+  const oldPlaintext = block.plaintext;
+  await api.patchBlock(block.id, { content_b64: newCtOld });
+
+  // 2) Create a new sibling below with "after"
+  const newCtNew = await encryptBlock(ctx.boardId, ctx.noteId, after);
+  const created = await api.createBlock(ctx.noteId, {
+    parent_id: block.parent_block_id,
+    position: block.position + 0.5,
+    block_type: "text",
+    content_b64: newCtNew,
+  });
+
+  ctx.undoStack.push({
+    label: "split block",
+    undo: async () => {
+      try { await api.deleteBlock(created.id); } catch {}
+      try { await api.patchBlock(block.id, { content_b64: oldCt }); } catch {}
+      void oldPlaintext;
+      await ctx.refresh();
+    },
+    redo: async () => {
+      try { await api.patchBlock(block.id, { content_b64: newCtOld }); } catch {}
+      const again = await api.createBlock(ctx.noteId, {
+        parent_id: block.parent_block_id,
+        position: block.position + 0.5,
+        block_type: "text",
+        content_b64: newCtNew,
+      });
+      created.id = again.id;
+      await ctx.refresh();
+    },
+  });
+
+  await ctx.refresh();
+  ctx.setActive(created.id);
+}
+
 export async function indent(ctx: KeymapCtx) {
   const cur = ctx.blocks[ctx.activeIdx];
   if (!cur) return;

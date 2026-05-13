@@ -317,7 +317,26 @@ export function BlockEditor({ noteId, boardId }: Props) {
       if (id) setSlashFor(id);
       return;
     }
-    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); await withSaving(() => keymap.newBlockBelow(ctx())); }
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      // Split-at-caret: if the caret is anywhere except the very end of the block,
+      // split the content. Notion/Logseq behaviour. Falls back to newBlockBelow when
+      // the caret is at the end (or there's nothing in the block yet).
+      const target = e.target as HTMLElement;
+      const sel = window.getSelection();
+      const cur = ctx().blocks[ctx().activeIdx];
+      if (cur && target.isContentEditable && sel && sel.rangeCount > 0) {
+        const fullText = target.innerText;
+        const caret = caretOffset(target, sel);
+        const after = fullText.slice(caret);
+        if (after.length > 0) {
+          const before = fullText.slice(0, caret);
+          await withSaving(() => keymap.splitBlockAtCaret(ctx(), cur, before, after));
+          return;
+        }
+      }
+      await withSaving(() => keymap.newBlockBelow(ctx()));
+    }
     else if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); await withSaving(() => keymap.indent(ctx())); }
     else if (e.key === "Tab" &&  e.shiftKey) { e.preventDefault(); await withSaving(() => keymap.outdent(ctx())); }
     else if (e.key === "Backspace") {
