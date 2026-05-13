@@ -40,6 +40,7 @@ export function BlockEditor({ noteId, boardId }: Props) {
   const [flat, setFlat] = useState<BlockNode[]>([]);
   const [active, setActive] = useState<string | null>(null);
   const [slashFor, setSlashFor] = useState<string | null>(null);
+  const [typePickerFor, setTypePickerFor] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -90,8 +91,8 @@ export function BlockEditor({ noteId, boardId }: Props) {
     if (!pendingFocus) return;
     let attempts = 0;
     const tryFocus = () => {
-      const bullet = document.querySelector(`.block-bullet[data-id="${CSS.escape(pendingFocus)}"]`);
-      const content = bullet?.parentElement?.querySelector(".block-content") as HTMLElement | null;
+      const handle = document.querySelector(`.block-handle[data-id="${CSS.escape(pendingFocus)}"]`);
+      const content = handle?.parentElement?.querySelector(".block-content") as HTMLElement | null;
       if (!content) {
         if (attempts++ < 5) requestAnimationFrame(tryFocus);
         return;
@@ -312,8 +313,8 @@ export function BlockEditor({ noteId, boardId }: Props) {
     if (e.key === "/" && (e.target as HTMLElement).innerText.trim() === "") {
       e.preventDefault();
       const row = (e.target as HTMLElement).closest(".block-row");
-      const bullet = row?.querySelector(".block-bullet") as HTMLElement | null;
-      const id = bullet?.getAttribute("data-id");
+      const handle = row?.querySelector(".block-handle") as HTMLElement | null;
+      const id = handle?.getAttribute("data-id");
       if (id) setSlashFor(id);
       return;
     }
@@ -325,8 +326,9 @@ export function BlockEditor({ noteId, boardId }: Props) {
       const target = e.target as HTMLElement;
       const sel = window.getSelection();
       const cur = ctx().blocks[ctx().activeIdx];
+      // Trim trailing \n that Chromium always appends to contentEditable innerText.
+      const fullText = (target.isContentEditable ? target.innerText : (cur?.plaintext ?? "")).replace(/\n$/, "");
       if (cur && target.isContentEditable && sel && sel.rangeCount > 0) {
-        const fullText = target.innerText;
         const caret = caretOffset(target, sel);
         const after = fullText.slice(caret);
         if (after.length > 0) {
@@ -335,7 +337,7 @@ export function BlockEditor({ noteId, boardId }: Props) {
           return;
         }
       }
-      await withSaving(() => keymap.newBlockBelow(ctx()));
+      await withSaving(() => keymap.newBlockBelow(ctx(), fullText));
     }
     else if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); await withSaving(() => keymap.indent(ctx())); }
     else if (e.key === "Tab" &&  e.shiftKey) { e.preventDefault(); await withSaving(() => keymap.outdent(ctx())); }
@@ -364,14 +366,16 @@ export function BlockEditor({ noteId, boardId }: Props) {
   const renderNode = (n: BlockNode, depth = 0): JSX.Element => (
     <div
       class={`block-row ${active === n.id ? "active" : ""} ${selected.has(n.id) ? "multi-selected" : ""}`}
+      data-type={n.block_type}
       key={n.id}
     >
       <div class="block-line" style={{ paddingLeft: `${depth * 24}px` }}>
         <span
-          class={`block-bullet ${commentCounts[n.id] ? "has-comments" : ""}`}
+          class={`block-handle ${commentCounts[n.id] ? "has-comments" : ""}`}
           data-id={n.id}
           data-comment-count={commentCounts[n.id] ?? ""}
           draggable
+          onDblClick={(e) => { e.preventDefault(); setTypePickerFor(n.id); }}
           onClick={(e) => onBulletClick(e as MouseEvent, n.id)}
           onContextMenu={(e) => {
             e.preventDefault();
@@ -394,7 +398,14 @@ export function BlockEditor({ noteId, boardId }: Props) {
               await withSaving(() => keymap.moveBlockTo(ctx(), draggedId, n.parent_block_id, n.position + 0.5));
             } catch (err) { console.warn("move failed", err); }
           }}
-        >•</span>
+        >⠿</span>
+        <span
+          class="block-type-marker"
+          onClick={async () => {
+            if (n.block_type === "todo") await withSaving(() => keymap.changeType(ctx(), n.id, "todo_done"));
+            else if (n.block_type === "todo_done") await withSaving(() => keymap.changeType(ctx(), n.id, "todo"));
+          }}
+        />
         <div
           class="block-content"
           contentEditable={editingBlockId === n.id}
@@ -478,7 +489,7 @@ export function BlockEditor({ noteId, boardId }: Props) {
           onClose={() => setAutocomplete(null)}
           onPick={async (label, isNew) => {
             const blockId = autocomplete.blockId;
-            const el = document.querySelector(`.block-bullet[data-id="${CSS.escape(blockId)}"]`)?.parentElement?.querySelector(".block-content") as HTMLElement | null;
+            const el = document.querySelector(`.block-handle[data-id="${CSS.escape(blockId)}"]`)?.parentElement?.querySelector(".block-content") as HTMLElement | null;
             if (!el) { setAutocomplete(null); return; }
             const text = el.innerText;
             let replaced: string;
@@ -538,6 +549,15 @@ export function BlockEditor({ noteId, boardId }: Props) {
             }} class="danger">{t("block.delete")}</button>
           </div>
         </>
+      )}
+      {typePickerFor && (
+        <SlashMenu
+          onPick={async (id) => {
+            await withSaving(() => keymap.changeType(ctx(), typePickerFor, id));
+            setTypePickerFor(null);
+          }}
+          onClose={() => setTypePickerFor(null)}
+        />
       )}
       {slashFor && (
         <SlashMenu
