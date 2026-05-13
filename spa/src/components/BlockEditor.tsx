@@ -476,11 +476,7 @@ export function BlockEditor({ noteId, boardId }: Props) {
             if (n.block_type === "todo") await withSaving(() => keymap.changeType(ctx(), n.id, "todo_done"));
             else if (n.block_type === "todo_done") await withSaving(() => keymap.changeType(ctx(), n.id, "todo"));
           }}
-        >
-          {n.block_type === "bullet" ? "•" :
-           n.block_type === "todo" ? "☐" :
-           n.block_type === "todo_done" ? "☑" : null}
-        </span>
+        />
         <div
           class="block-content"
           contentEditable={editingBlockId === n.id}
@@ -512,10 +508,16 @@ export function BlockEditor({ noteId, boardId }: Props) {
               return;
             }
             setAutocomplete(null);
-            // Auto-convert markdown triggers (only for text blocks)
+            // Auto-convert markdown triggers (only for text blocks).
+            // Updates data-type on the DOM directly so CSS markers show immediately
+            // without calling refresh() (which would reset the contentEditable content).
             if (n.block_type === "text") {
               applyAutoConvert(n.id, boardId, noteId, n.block_type, text, el)
-                .then(converted => { if (converted) refresh(); })
+                .then(newType => {
+                  if (newType) {
+                    el.closest(".block-row")?.setAttribute("data-type", newType);
+                  }
+                })
                 .catch(() => {});
             }
           }}

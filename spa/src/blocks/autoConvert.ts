@@ -25,7 +25,9 @@ export function detectTrigger(text: string): ConversionResult | null {
   return null;
 }
 
-/** Apply auto-conversion: patch block_type + content, update DOM, return true if converted. */
+/** Apply auto-conversion: patch block_type + content, update DOM.
+ *  Returns the new block type string if converted, null otherwise.
+ *  Does NOT call refresh() — caller must update data-type on the DOM. */
 export async function applyAutoConvert(
   blockId: string,
   boardId: string,
@@ -33,28 +35,27 @@ export async function applyAutoConvert(
   currentBlockType: string,
   text: string,
   contentEl: HTMLElement,
-): Promise<boolean> {
-  if (currentBlockType !== "text") return false;
+): Promise<string | null> {
+  if (currentBlockType !== "text") return null;
   const result = detectTrigger(text);
-  if (!result) return false;
+  if (!result) return null;
 
-  const ct = await encryptBlock(boardId, noteId, result.content);
-  await api.patchBlock(blockId, { block_type: result.type, content_b64: ct });
-
-  // Update DOM immediately so the user sees the change without waiting for refresh.
+  // Strip prefix from DOM immediately (synchronous) so subsequent keystrokes
+  // land in the already-cleared content area and aren't lost.
   contentEl.innerText = result.content;
-  // Move caret to start of content.
   const sel = window.getSelection();
   if (sel) {
     const range = document.createRange();
-    if (contentEl.firstChild) {
-      range.setStart(contentEl.firstChild, 0);
-    } else {
-      range.setStart(contentEl, 0);
-    }
+    const node = contentEl.firstChild ?? contentEl;
+    range.setStart(node, 0);
     range.collapse(true);
     sel.removeAllRanges();
     sel.addRange(range);
   }
-  return true;
+
+  // Persist type + content to the API (async, happens after DOM is already clean).
+  const ct = await encryptBlock(boardId, noteId, result.content);
+  await api.patchBlock(blockId, { block_type: result.type, content_b64: ct });
+
+  return result.type;
 }
