@@ -516,7 +516,7 @@ export interface BlockDto {
   note_id: string;
   parent_block_id: string | null;
   position: number;
-  block_type: "text" | "heading" | "todo" | "quote" | "code" | "embed" | "divider";
+  block_type: "text" | "bullet" | "h1" | "h2" | "h3" | "todo" | "todo_done" | "quote" | "code" | "divider" | "embed" | "heading";
   content: string;            // base64 ciphertext
   metadata: string | null;    // base64 ciphertext
   collapsed: boolean;
@@ -663,12 +663,17 @@ export async function reconcileTitle(title: string, note_id: string): Promise<{ 
   return r.json();
 }
 
+// Session-level cache: null = unknown, false = disabled (skip calls), true = enabled.
+let _embeddingsEnabled: boolean | null = null;
+
 export async function upsertEmbedding(block_id: string, plaintext: string): Promise<void> {
+  if (_embeddingsEnabled === false) return;
   const r = await authedFetch(`${BASE}/embeddings/upsert`, {
     method: "POST", body: JSON.stringify({ block_id, plaintext }),
   });
-  // 403 means embeddings disabled — silent ignore
-  if (!r.ok && r.status !== 403) throw new Error(await r.text());
+  if (r.status === 403) { _embeddingsEnabled = false; return; }
+  if (!r.ok) throw new Error(await r.text());
+  _embeddingsEnabled = true;
 }
 
 export interface EmbeddingStatus { enabled: boolean; indexed: number; total: number }
