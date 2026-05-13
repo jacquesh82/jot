@@ -822,3 +822,103 @@ textarea.note-editor {
 .tag-page .tag-row-text { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 .tag-page .tag-row-date { color: var(--muted, #888); font-size: 0.85em; white-space: nowrap; }
 .item-date, .note-card-date { color: var(--muted, #888); font-size: 0.8em; margin-left: 8px; white-space: nowrap; }
+
+/* ── Block editor ────────────────────────────────────────────────────────────── */
+.block-handle {
+  position: relative;
+  color: var(--muted, #888);
+  cursor: grab;
+  user-select: none;
+  padding-top: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  font-size: 0.85em;
+  width: 16px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.block-row:hover > .block-line > .block-handle,
+.block-row.active > .block-line > .block-handle {
+  opacity: 1;
+}
+.block-handle.drop-target {
+  background: var(--accent, #4af);
+  color: #fff;
+  border-radius: 3px;
+}
+.block-row.multi-selected > .block-line > .block-handle { color: var(--accent, #4af); }
+
+/* comment count badge stays on handle */
+.block-handle.has-comments::after {
+  content: attr(data-comment-count);
+  position: absolute;
+  top: -4px; right: -8px;
+  background: var(--accent, #4af);
+  color: #fff;
+  font-size: 0.6em;
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 1px 5px;
+  pointer-events: none;
+  line-height: 1.2;
+}
+
+/* Type marker (bullet, checkbox) — sibling of .block-handle and .block-content */
+.block-type-marker {
+  flex-shrink: 0;
+  padding-top: 3px;
+  user-select: none;
+  min-width: 18px;
+  text-align: center;
+}
+
+/* --- Per-type rendering via data-type on .block-row --- */
+
+/* bullet */
+.block-row[data-type="bullet"] > .block-line > .block-type-marker::before { content: "•"; color: var(--muted, #888); }
+
+/* headings */
+.block-row[data-type="h1"] > .block-line > .block-content { font-size: 1.8em; font-weight: 700; line-height: 1.2; }
+.block-row[data-type="h2"] > .block-line > .block-content { font-size: 1.4em; font-weight: 600; line-height: 1.25; }
+.block-row[data-type="h3"] > .block-line > .block-content { font-size: 1.1em; font-weight: 600; }
+
+/* todo */
+.block-row[data-type="todo"] > .block-line > .block-type-marker,
+.block-row[data-type="todo_done"] > .block-line > .block-type-marker {
+  cursor: pointer;
+  font-size: 1.1em;
+}
+.block-row[data-type="todo"] > .block-line > .block-type-marker::before { content: "☐"; }
+.block-row[data-type="todo_done"] > .block-line > .block-type-marker::before { content: "☑"; color: var(--accent, #4af); }
+.block-row[data-type="todo_done"] > .block-line > .block-content { text-decoration: line-through; opacity: 0.6; }
+
+/* quote */
+.block-row[data-type="quote"] > .block-line {
+  border-left: 3px solid var(--muted, #888);
+  padding-left: 12px;
+  margin-left: 4px;
+}
+.block-row[data-type="quote"] > .block-line > .block-content { font-style: italic; }
+
+/* code */
+.block-row[data-type="code"] > .block-line > .block-content {
+  font-family: monospace;
+  background: rgba(255,255,255,0.05);
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 0.92em;
+  white-space: pre;
+}
+
+/* divider */
+.block-row[data-type="divider"] > .block-line > .block-content {
+  display: none;
+}
+.block-row[data-type="divider"] > .block-line::after {
+  content: "";
+  display: block;
+  flex: 1;
+  height: 1px;
+  background: rgba(255,255,255,0.12);
+  margin: 8px 0;
+}
