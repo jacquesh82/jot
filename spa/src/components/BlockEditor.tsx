@@ -13,6 +13,7 @@ import { renderBlockHtml } from "../blocks/render";
 import { makeClickHandler, createPageWithTitle } from "../blocks/clickHandler";
 import { titleIndexVersion } from "../blocks/titleIndex";
 import { LinkAutocomplete, type Trigger as AutocompleteTrigger } from "./LinkAutocomplete";
+import { applyAutoConvert } from "../blocks/autoConvert";
 import { BacklinksSection } from "./BacklinksSection";
 import { SuggestionsSection } from "./SuggestionsSection";
 import { BlockHistoryModal } from "./BlockHistoryModal";
@@ -436,6 +437,12 @@ export function BlockEditor({ noteId, boardId }: Props) {
               return;
             }
             setAutocomplete(null);
+            // Auto-convert markdown triggers (only for text blocks)
+            if (n.block_type === "text") {
+              applyAutoConvert(n.id, boardId, noteId, n.block_type, text, el)
+                .then(converted => { if (converted) refresh(); })
+                .catch(() => {});
+            }
           }}
           onMouseDown={(ev) => {
             // Click on a link-like span navigates instead of entering edit mode.
