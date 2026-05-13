@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { render } from "preact";
 import type { JSX } from "preact";
 import * as api from "../api";
-import { buildTree, flatten, type BlockNode } from "../blocks/tree";
+import { buildTree, flatten, positionAfter, type BlockNode } from "../blocks/tree";
 import { decryptBlock, encryptBlock } from "../blocks/crypto";
 import * as keymap from "../blocks/keymap";
 import { UndoStack } from "../blocks/undo";
@@ -14,6 +14,7 @@ import { makeClickHandler, createPageWithTitle } from "../blocks/clickHandler";
 import { titleIndexVersion } from "../blocks/titleIndex";
 import { LinkAutocomplete, type Trigger as AutocompleteTrigger } from "./LinkAutocomplete";
 import { applyAutoConvert } from "../blocks/autoConvert";
+import { shouldSplit } from "../blocks/paste";
 import { BacklinksSection } from "./BacklinksSection";
 import { SuggestionsSection } from "./SuggestionsSection";
 import { BlockHistoryModal } from "./BlockHistoryModal";
@@ -376,6 +377,49 @@ export function BlockEditor({ noteId, boardId }: Props) {
     }
   };
 
+  const onPaste = async (e: ClipboardEvent) => {
+    const target = e.target as HTMLElement;
+    if (!target.isContentEditable) return;
+    const text = e.clipboardData?.getData("text/plain") ?? "";
+    if (!text) return;
+
+    const cur = ctx().blocks[ctx().activeIdx];
+    if (!cur) return;
+
+    const blockIsEmpty = target.innerText.replace(/\n$/, "").trim() === "";
+    const lines = shouldSplit(text, blockIsEmpty);
+    if (!lines || lines.length === 0) return; // let browser handle normal paste
+
+    e.preventDefault();
+
+    await withSaving(async () => {
+      // First line → update current block
+      const first = lines[0];
+      const firstCt = await encryptBlock(boardId, noteId, first.content);
+      await api.patchBlock(cur.id, { block_type: first.type, content_b64: firstCt });
+
+      // Remaining lines → create blocks in order
+      let prevBlock = cur;
+      const siblings = ctx().blocks.filter(b => b.parent_block_id === cur.parent_block_id);
+      for (let i = 1; i < lines.length; i++) {
+        const line = lines[i];
+        const ct = await encryptBlock(boardId, noteId, line.content);
+        const pos = positionAfter(siblings, prevBlock);
+        const created = await api.createBlock(noteId, {
+          parent_id: cur.parent_block_id,
+          position: pos,
+          block_type: line.type,
+          content_b64: ct,
+        });
+        // Update prevBlock for next iteration's position calculation
+        prevBlock = { ...cur, id: created.id, position: pos, block_type: line.type, plaintext: line.content, children: [] };
+        siblings.push(prevBlock as any);
+      }
+      await ctx().refresh();
+      ctx().setActive(prevBlock.id);
+    });
+  };
+
   const onBlur = async (b: BlockNode, text: string) => {
     if (text !== b.plaintext) {
       await withSaving(async () => {
@@ -441,6 +485,7 @@ export function BlockEditor({ noteId, boardId }: Props) {
             onBlur(n, (ev.target as HTMLElement).innerText);
             setEditingBlockId(prev => (prev === n.id ? null : prev));
           }}
+          onPaste={onPaste as any}
           onKeyDown={onKeyDown as any}
           onInput={(ev) => {
             if (editingBlockId !== n.id) return;
