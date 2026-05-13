@@ -321,14 +321,30 @@ export function BlockEditor({ noteId, boardId }: Props) {
     }
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      // Split-at-caret: if the caret is anywhere except the very end of the block,
-      // split the content. Notion/Logseq behaviour. Falls back to newBlockBelow when
-      // the caret is at the end (or there's nothing in the block yet).
       const target = e.target as HTMLElement;
       const sel = window.getSelection();
       const cur = ctx().blocks[ctx().activeIdx];
-      // Trim trailing \n that Chromium always appends to contentEditable innerText.
       const fullText = (target.isContentEditable ? target.innerText : (cur?.plaintext ?? "")).replace(/\n$/, "");
+      const curType = cur?.block_type ?? "text";
+
+      // On-Enter conversion: "---" → divider, "```" → code
+      if (curType === "text" && (fullText === "---" || fullText === "```")) {
+        const newType = fullText === "---" ? "divider" : "code";
+        const ct = await encryptBlock(boardId, noteId, "");
+        await withSaving(async () => {
+          await api.patchBlock(cur!.id, { block_type: newType, content_b64: ct });
+          await refresh();
+        });
+        return;
+      }
+
+      // Code block: Enter inserts newline within block
+      if (curType === "code") {
+        document.execCommand("insertLineBreak");
+        return;
+      }
+
+      // Split-at-caret: Notion/Logseq behaviour
       if (cur && target.isContentEditable && sel && sel.rangeCount > 0) {
         const caret = caretOffset(target, sel);
         const after = fullText.slice(caret);
@@ -338,14 +354,24 @@ export function BlockEditor({ noteId, boardId }: Props) {
           return;
         }
       }
-      await withSaving(() => keymap.newBlockBelow(ctx(), fullText));
+      await withSaving(() => keymap.newBlockBelow(ctx(), fullText, curType));
     }
     else if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); await withSaving(() => keymap.indent(ctx())); }
     else if (e.key === "Tab" &&  e.shiftKey) { e.preventDefault(); await withSaving(() => keymap.outdent(ctx())); }
     else if (e.key === "Backspace") {
       const cur = ctx().blocks[ctx().activeIdx];
       if (cur && (e.target as HTMLElement).innerText.trim() === "") {
-        e.preventDefault(); await withSaving(() => keymap.deleteActive(ctx()));
+        e.preventDefault();
+        const typedTypes = new Set(["bullet", "h1", "h2", "h3", "todo", "todo_done", "quote", "code"]);
+        if (typedTypes.has(cur.block_type)) {
+          // Exit type: convert to text instead of deleting
+          await withSaving(async () => {
+            await api.patchBlock(cur.id, { block_type: "text" });
+            await ctx().refresh();
+          });
+        } else {
+          await withSaving(() => keymap.deleteActive(ctx()));
+        }
       }
     }
   };

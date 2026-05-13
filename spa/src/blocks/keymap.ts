@@ -1,6 +1,7 @@
 import * as api from "../api";
 import { encryptBlock } from "./crypto";
 import type { BlockNode } from "./tree";
+import { positionAfter } from "./tree";
 import { snapshotSubtree, recreateSubtree, type UndoStack } from "./undo";
 import { extractLinks } from "./links";
 import { snapshot as titleSnapshot } from "./titleIndex";
@@ -21,22 +22,43 @@ function siblingPosition(blocks: BlockNode[], parent_id: string | null, after: B
   void parent_id; void blocks;
 }
 
-export async function newBlockBelow(ctx: KeymapCtx) {
+/** Returns the list prefix ("- ", "* ", or "+ ") if the text is a list item, else "". */
+function detectListPrefix(text: string): string {
+  const m = text.match(/^([-*+] )/);
+  return m ? m[1] : "";
+}
+
+const CONTINUING_TYPES = new Set(["bullet", "todo", "quote"]);
+
+export async function newBlockBelow(ctx: KeymapCtx, currentText?: string, currentType?: string) {
   const cur = ctx.blocks[ctx.activeIdx];
   const parent_id = cur?.parent_block_id ?? null;
-  const position = cur ? cur.position + 0.5 : undefined;
-  const ct = await encryptBlock(ctx.boardId, ctx.noteId, "");
+  const siblings = ctx.blocks.filter(b => b.parent_block_id === parent_id);
+  const position = positionAfter(siblings, cur ?? null);
+
+  const text = currentText ?? cur?.plaintext ?? "";
+  const type = currentType ?? cur?.block_type ?? "text";
+
+  // Legacy text blocks with "- " prefix (raw prefix in content, not block_type=bullet)
+  const prefix = detectListPrefix(text);
+  const isEmptyListItem = prefix && text.trimEnd() === prefix.trimEnd();
+
+  // Type-based continuation for typed blocks
+  const continueType = CONTINUING_TYPES.has(type) && text.trim() !== "" ? type : "text";
+  const newContent = isEmptyListItem ? "" : (type === "text" ? prefix : "");
+  const newType = isEmptyListItem ? "text" : continueType;
+
+  const ct = await encryptBlock(ctx.boardId, ctx.noteId, newContent);
   const created = await api.createBlock(ctx.noteId, {
-    parent_id, position, block_type: "text", content_b64: ct,
+    parent_id, position, block_type: newType, content_b64: ct,
   });
   ctx.undoStack.push({
     label: "new block",
     undo: async () => { try { await api.deleteBlock(created.id); } catch {} await ctx.refresh(); },
     redo: async () => {
       const again = await api.createBlock(ctx.noteId, {
-        parent_id, position, block_type: "text", content_b64: ct,
+        parent_id, position, block_type: newType, content_b64: ct,
       });
-      // The recreated block has a NEW id — patch the entry so a second undo still works.
       created.id = again.id;
       await ctx.refresh();
     },
@@ -66,11 +88,17 @@ export async function splitBlockAtCaret(
   const oldPlaintext = block.plaintext;
   await api.patchBlock(block.id, { content_b64: newCtOld });
 
-  // 2) Create a new sibling below with "after"
-  const newCtNew = await encryptBlock(ctx.boardId, ctx.noteId, after);
+  // 2) Create a new sibling below with "after", preserving any list prefix.
+  // Exit list when "before" is only the prefix (empty list item).
+  const prefix = detectListPrefix(before);
+  const isEmptyListItem = prefix && before.trimEnd() === prefix.trimEnd();
+  const afterContent = (prefix && !isEmptyListItem) ? prefix + after.trimStart() : after.trimStart();
+  const newCtNew = await encryptBlock(ctx.boardId, ctx.noteId, afterContent);
+  const splitSiblings = ctx.blocks.filter(b => b.parent_block_id === block.parent_block_id);
+  const splitPosition = positionAfter(splitSiblings, block);
   const created = await api.createBlock(ctx.noteId, {
     parent_id: block.parent_block_id,
-    position: block.position + 0.5,
+    position: splitPosition,
     block_type: "text",
     content_b64: newCtNew,
   });
@@ -87,9 +115,9 @@ export async function splitBlockAtCaret(
       try { await api.patchBlock(block.id, { content_b64: newCtOld }); } catch {}
       const again = await api.createBlock(ctx.noteId, {
         parent_id: block.parent_block_id,
-        position: block.position + 0.5,
+        position: splitPosition,
         block_type: "text",
-        content_b64: newCtNew,
+        content_b64: newCtNew,  // already contains the list prefix if any
       });
       created.id = again.id;
       await ctx.refresh();
