@@ -96,10 +96,12 @@ export async function splitBlockAtCaret(
   const newCtNew = await encryptBlock(ctx.boardId, ctx.noteId, afterContent);
   const splitSiblings = ctx.blocks.filter(b => b.parent_block_id === block.parent_block_id);
   const splitPosition = positionAfter(splitSiblings, block);
+  // Propagate list-continuing types; headings and other types revert to "text".
+  const splitType = CONTINUING_TYPES.has(block.block_type) ? block.block_type : "text";
   const created = await api.createBlock(ctx.noteId, {
     parent_id: block.parent_block_id,
     position: splitPosition,
-    block_type: "text",
+    block_type: splitType,
     content_b64: newCtNew,
   });
 
@@ -116,7 +118,7 @@ export async function splitBlockAtCaret(
       const again = await api.createBlock(ctx.noteId, {
         parent_id: block.parent_block_id,
         position: splitPosition,
-        block_type: "text",
+        block_type: splitType,
         content_b64: newCtNew,  // already contains the list prefix if any
       });
       created.id = again.id;
