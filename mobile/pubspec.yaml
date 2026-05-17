@@ -39,7 +39,7 @@ dependencies:
   cryptography: ^2.7.0
 
   # Misc
-  intl: ^0.19.0
+  intl: ^0.20.2
   uuid: ^4.5.1
   url_launcher: ^6.3.1
   ffi: ^2.1.3
