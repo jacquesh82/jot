@@ -372,8 +372,6 @@
 
     "@prefresh/vite/@rollup/pluginutils": ["@rollup/pluginutils@4.2.1", "", { "dependencies": { "estree-walker": "^2.0.1", "picomatch": "^2.2.2" } }, ""],
 
-    "rollup/@types/estree": ["@types/estree@1.0.8", "", {}, ""],
-
     "@prefresh/vite/@rollup/pluginutils/picomatch": ["picomatch@2.3.2", "", {}, ""],
   }
 }
