@@ -53,6 +53,11 @@ class JotCrypto {
     );
   }
 
+  Future<Uint8List> myPublicKey() async {
+    final priv = await _privKey();
+    return publicKeyFromPrivate(priv);
+  }
+
   Future<Uint8List> publicKeyFromPrivate(Uint8List priv) async {
     final kp = await _x25519.newKeyPairFromSeed(priv);
     final pub = await kp.extractPublicKey();
@@ -110,6 +115,21 @@ class JotCrypto {
     final remote = SimplePublicKey(peerPub, type: KeyPairType.x25519);
     final shared = await _x25519.sharedSecretKey(keyPair: kp, remotePublicKey: remote);
     return Uint8List.fromList(await shared.extractBytes());
+  }
+
+  /// Encrypt the per-note DEK for a specific recipient (used by share flow).
+  /// Mirrors `spa/src/crypto.ts:encryptDekForRecipient`.
+  Future<String> encryptDekForRecipient({
+    required String boardId,
+    required String noteId,
+    required Uint8List recipientPubKey,
+  }) async {
+    final priv = await _privKey();
+    final dek = await deriveDek(boardId, noteId);
+    final shared = await sharedSecret(myPriv: priv, peerPub: recipientPubKey);
+    final wrap = await deriveWrapKey(shared);
+    final blob = await encrypt(wrap, dek);
+    return hex(blob);
   }
 
   // ── AES-256-GCM ────────────────────────────────────────────────────────────

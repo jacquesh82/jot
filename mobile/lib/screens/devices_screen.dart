@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../models/device.dart';
 import '../state/providers.dart';
@@ -13,6 +14,11 @@ class DevicesScreen extends ConsumerWidget {
     final devices = ref.watch(devicesProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Appareils')),
+      floatingActionButton: FloatingActionButton.extended(
+        icon: const Icon(Icons.qr_code_2),
+        label: const Text('Lier un appareil'),
+        onPressed: () => context.push('/link-out'),
+      ),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(devicesProvider),
         child: devices.when(

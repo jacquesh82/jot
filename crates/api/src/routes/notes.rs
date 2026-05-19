@@ -66,6 +66,12 @@ pub struct NoteMetadata {
     /// Encrypted note title (base64). None when no title is set.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title_b64: Option<String>,
+    /// True when this note belongs to the user's journal board.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub is_journal: bool,
+    /// Date (YYYY-MM-DD) for journal entries.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub journal_date: Option<String>,
 }
 
 fn to_metadata(note: &Note) -> NoteMetadata {
@@ -97,6 +103,8 @@ fn to_metadata(note: &Note) -> NoteMetadata {
             .title
             .as_ref()
             .map(|t| base64::engine::general_purpose::STANDARD.encode(t)),
+        is_journal: note.is_journal,
+        journal_date: note.journal_date.clone(),
     }
 }
 
@@ -381,7 +389,13 @@ pub async fn get_blob(
             return Err(ApiError::Forbidden("no access to this note".into()));
         }
     }
-    let data = state.blobs.get(&note.blob_key).await?;
+    // Block-schema notes don't have a legacy content blob — return an empty body
+    // rather than 500. The legacy "content" path is only relevant for raw text/voice/image.
+    let data = match state.blobs.get(&note.blob_key).await {
+        Ok(b) => b,
+        Err(storage::StorageError::BlobNotFound(_)) => Vec::new(),
+        Err(e) => return Err(e.into()),
+    };
     Ok(([(header::CONTENT_TYPE, "application/octet-stream")], data))
 }
 

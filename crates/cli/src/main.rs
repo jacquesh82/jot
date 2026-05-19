@@ -129,6 +129,11 @@ enum Command {
         #[command(subcommand)]
         cmd: commands::note::NoteCmd,
     },
+    /// Page operations (resolve title, create)
+    Page {
+        #[command(subcommand)]
+        cmd: commands::page::PageCmd,
+    },
     /// Board-level operations (rename, delete, reorder)
     Board {
         #[command(subcommand)]
@@ -249,6 +254,7 @@ async fn main() -> Result<(), CliError> {
         Command::Migrate => commands::migrate::run().await,
         Command::Block { cmd } => commands::block::run(cmd).await,
         Command::Note { cmd } => commands::note::run(cmd).await,
+        Command::Page { cmd } => commands::page::run(cmd).await,
         Command::Board { cmd } => commands::board::run(cmd).await,
         Command::Device { cmd } => commands::device::run(cmd).await,
         Command::Tag { cmd } => commands::tag::run(cmd).await,

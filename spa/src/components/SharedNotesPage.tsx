@@ -1,8 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { Share2, RefreshCw } from "lucide-react";
 import { getSharedWithMe, fetchNoteContent, type SharedNote } from "../api";
-import { selectedNoteId } from "../selectedNote";
-import { NoteEditor } from "./NoteEditor";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
 import { t } from "../i18n";
@@ -13,8 +11,6 @@ export function SharedNotesPage() {
   const [notes, setNotes] = useState<SharedNoteWithContent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const panelOpen = !!selectedNoteId.value;
-
   useEffect(() => { load(); }, []);
 
   async function load() {
@@ -35,7 +31,7 @@ export function SharedNotesPage() {
   }
 
   return (
-    <div class={`notes-workspace ${panelOpen ? "panel-open" : ""}`}>
+    <div class="notes-workspace">
       <div class="notes-pane">
         <div class="page-title">
           <h2>{t("shared.title")}</h2>
@@ -85,8 +81,6 @@ export function SharedNotesPage() {
           </ul>
         )}
       </div>
-
-      <NoteEditor onDeleted={() => load()} />
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   );

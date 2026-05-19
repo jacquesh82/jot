@@ -9,37 +9,53 @@ import '../models/link_session.dart';
 import '../services/secure_storage.dart';
 import '../state/providers.dart';
 
-/// Two-step linking flow:
-///
-/// 1. Scan a QR code displayed by an existing device — the QR encodes a
-///    one-time `token` produced by `POST /link/init` on the source device.
-///    (Falls back to a manual token field for accessibility / no-camera
-///    devices.)
-/// 2. Poll `/link/status/<token>` until the source approves the link, then
-///    persist the returned JWT and identity bytes locally.
+/// Côté receveur du lien : 3 modes d'entrée pour le token.
+/// - **QR Code** : scan via mobile_scanner
+/// - **URL**     : colle une URL contenant `?token=` / `?invite=`
+/// - **Token**   : colle le token brut (CLI)
 class LinkScreen extends ConsumerStatefulWidget {
   const LinkScreen({super.key});
   @override
   ConsumerState<LinkScreen> createState() => _State();
 }
 
-class _State extends ConsumerState<LinkScreen> {
+class _State extends ConsumerState<LinkScreen> with SingleTickerProviderStateMixin {
+  late final TabController _tabs;
+  final _urlCtrl = TextEditingController();
   final _tokenCtrl = TextEditingController();
   Timer? _poll;
   bool _busy = false;
   String? _status;
 
   @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(length: 3, vsync: this);
+  }
+
+  @override
   void dispose() {
+    _tabs.dispose();
+    _urlCtrl.dispose();
+    _tokenCtrl.dispose();
     _poll?.cancel();
     super.dispose();
   }
 
+  String? _extractToken(String raw) {
+    final r = raw.trim();
+    if (r.isEmpty) return null;
+    final m = RegExp(r'(?:token|invite)=([A-Za-z0-9\-]+)').firstMatch(r);
+    if (m != null) return m.group(1);
+    // Si c'est juste un UUID/token brut, on le prend tel quel.
+    if (RegExp(r'^[A-Za-z0-9\-]+$').hasMatch(r)) return r;
+    return null;
+  }
+
   Future<void> _useToken(String token) async {
-    _tokenCtrl.text = token;
     setState(() {
       _busy = true;
-      _status = 'En attente d\'approbation…';
+      _status = 'En attente de confirmation…';
     });
     _poll?.cancel();
     _poll = Timer.periodic(const Duration(seconds: 2), (t) async {
@@ -53,8 +69,9 @@ class _State extends ConsumerState<LinkScreen> {
           ref.read(authStateProvider.notifier).state = AuthState.loggedIn;
           ref.invalidate(boardsProvider);
           if (!mounted) return;
-          context.go('/boards');
-        } else if (s.status == LinkStatus.denied || s.status == LinkStatus.expired) {
+          context.go('/home');
+        } else if (s.status == LinkStatus.denied ||
+            s.status == LinkStatus.expired) {
           t.cancel();
           if (!mounted) return;
           setState(() {
@@ -63,63 +80,146 @@ class _State extends ConsumerState<LinkScreen> {
           });
         }
       } catch (e) {
-        // network blip — keep polling, but surface the latest error
         if (mounted) setState(() => _status = 'Erreur réseau : $e');
       }
     });
   }
 
+  void _submitFromInput(String raw) {
+    final t = _extractToken(raw);
+    if (t == null) {
+      setState(() => _status = 'Format non reconnu — token attendu');
+      return;
+    }
+    _useToken(t);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Lier cet appareil')),
+      appBar: AppBar(
+        title: const Text('Lier cet appareil'),
+        bottom: TabBar(
+          controller: _tabs,
+          tabs: const [
+            Tab(icon: Icon(Icons.qr_code_scanner), text: 'QR'),
+            Tab(icon: Icon(Icons.link), text: 'URL'),
+            Tab(icon: Icon(Icons.tag), text: 'Token'),
+          ],
+        ),
+      ),
       body: SafeArea(
         child: Column(
           children: [
             Expanded(
-              child: MobileScanner(
-                onDetect: (capture) {
-                  if (_busy) return;
-                  final raw = capture.barcodes.firstOrNull?.rawValue;
-                  if (raw == null || raw.isEmpty) return;
-                  // QR may contain either the raw token or the full URL
-                  // `http://host/#/register?invite=<token>` — extract the bit
-                  // after `?invite=` or fall back to the raw value.
-                  final m = RegExp(r'(?:invite|token)=([^&]+)').firstMatch(raw);
-                  _useToken(m?.group(1) ?? raw);
-                },
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
+              child: TabBarView(
+                controller: _tabs,
                 children: [
-                  TextField(
-                    controller: _tokenCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Ou colle un token manuellement',
-                    ),
+                  _QrTab(busy: _busy, onScan: _submitFromInput),
+                  _PasteTab(
+                    controller: _urlCtrl,
+                    label: 'URL contenant ?token=…',
+                    hint: 'https://serveur/#/register?token=…',
+                    busy: _busy,
+                    onSubmit: _submitFromInput,
                   ),
-                  const SizedBox(height: 8),
-                  Row(children: [
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: _busy || _tokenCtrl.text.trim().isEmpty
-                            ? null
-                            : () => _useToken(_tokenCtrl.text.trim()),
-                        child: const Text('Utiliser ce token'),
-                      ),
-                    ),
-                  ]),
-                  if (_status != null) ...[
-                    const SizedBox(height: 12),
-                    Text(_status!),
-                  ],
+                  _PasteTab(
+                    controller: _tokenCtrl,
+                    label: 'Token brut (depuis la CLI)',
+                    hint: 'UUID v4',
+                    busy: _busy,
+                    onSubmit: _submitFromInput,
+                    monospace: true,
+                  ),
                 ],
               ),
             ),
+            if (_status != null)
+              Container(
+                width: double.infinity,
+                color: Theme.of(context).colorScheme.surfaceContainer,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Row(
+                  children: [
+                    if (_busy)
+                      const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    if (_busy) const SizedBox(width: 10),
+                    Expanded(child: Text(_status!)),
+                  ],
+                ),
+              ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _QrTab extends StatelessWidget {
+  const _QrTab({required this.busy, required this.onScan});
+  final bool busy;
+  final void Function(String raw) onScan;
+
+  @override
+  Widget build(BuildContext context) {
+    return MobileScanner(
+      onDetect: (capture) {
+        if (busy) return;
+        final raw = capture.barcodes.firstOrNull?.rawValue;
+        if (raw == null || raw.isEmpty) return;
+        onScan(raw);
+      },
+    );
+  }
+}
+
+class _PasteTab extends StatelessWidget {
+  const _PasteTab({
+    required this.controller,
+    required this.label,
+    required this.hint,
+    required this.busy,
+    required this.onSubmit,
+    this.monospace = false,
+  });
+  final TextEditingController controller;
+  final String label;
+  final String hint;
+  final bool busy;
+  final bool monospace;
+  final void Function(String raw) onSubmit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: controller,
+            autofocus: false,
+            maxLines: monospace ? 3 : 2,
+            keyboardType: TextInputType.url,
+            style: TextStyle(fontFamily: monospace ? 'monospace' : null),
+            decoration: InputDecoration(
+              labelText: label,
+              hintText: hint,
+            ),
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            icon: const Icon(Icons.link),
+            onPressed: busy || controller.text.trim().isEmpty
+                ? null
+                : () => onSubmit(controller.text),
+            label: const Text('Lier maintenant'),
+          ),
+        ],
       ),
     );
   }

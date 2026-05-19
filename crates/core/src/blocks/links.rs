@@ -55,15 +55,11 @@ pub fn extract_links(
     }
     for cap in page_re().captures_iter(markdown) {
         let title = cap[1].trim().to_string();
-        let id = title_to_id
-            .get(&title.to_lowercase())
-            .cloned()
-            .unwrap_or(title);
-        out.push(ExtractedLink {
-            target_kind: TargetKind::Note,
-            target_id: id,
-            link_kind: LinkKind::PageRef,
-        });
+        let (id, kind) = match title_to_id.get(&title.to_lowercase()) {
+            Some(note_id) => (note_id.clone(), LinkKind::PageRef),
+            None => (title.to_lowercase(), LinkKind::PageRefUnresolved),
+        };
+        out.push(ExtractedLink { target_kind: TargetKind::Note, target_id: id, link_kind: kind });
     }
     for cap in tag_re().captures_iter(markdown) {
         out.push(ExtractedLink {
@@ -92,7 +88,16 @@ mod tests {
     #[test]
     fn unknown_page_returns_raw_title() {
         let out = extract_links("see [[Unknown]] today", &HashMap::new());
-        assert_eq!(out[0].target_id, "Unknown");
+        assert_eq!(out[0].target_id, "unknown");
+        assert_eq!(out[0].link_kind, LinkKind::PageRefUnresolved);
+    }
+
+    #[test]
+    fn unresolved_page_returns_lowercase_title() {
+        let out = extract_links("see [[Foo Bar]]", &HashMap::new());
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0].link_kind, LinkKind::PageRefUnresolved);
+        assert_eq!(out[0].target_id, "foo bar");
     }
 
     #[test]

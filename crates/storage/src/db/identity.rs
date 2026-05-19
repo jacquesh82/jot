@@ -2,6 +2,7 @@ use crate::db::Db;
 use crate::StorageError;
 use chrono::Utc;
 use sqlx::Row;
+use uuid::Uuid;
 
 pub struct Identity {
     pub id: String,
@@ -164,6 +165,29 @@ impl Db {
         sqlx::query("UPDATE identities SET public_key_x25519 = ? WHERE id = ?")
             .bind(pubkey)
             .bind(id)
+            .execute(&self.0)
+            .await?;
+        Ok(())
+    }
+
+    pub async fn embeddings_enabled(&self, identity_id: Uuid) -> Result<bool, StorageError> {
+        let row = sqlx::query("SELECT embeddings_enabled FROM identities WHERE id = ?")
+            .bind(identity_id.to_string())
+            .fetch_optional(&self.0)
+            .await?;
+        Ok(row
+            .map(|r| r.get::<i64, _>("embeddings_enabled") != 0)
+            .unwrap_or(false))
+    }
+
+    pub async fn set_embeddings_enabled(
+        &self,
+        identity_id: Uuid,
+        enabled: bool,
+    ) -> Result<(), StorageError> {
+        sqlx::query("UPDATE identities SET embeddings_enabled = ? WHERE id = ?")
+            .bind(if enabled { 1i64 } else { 0i64 })
+            .bind(identity_id.to_string())
             .execute(&self.0)
             .await?;
         Ok(())

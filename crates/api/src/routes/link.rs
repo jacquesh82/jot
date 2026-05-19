@@ -112,6 +112,54 @@ pub async fn init_link(
     ))
 }
 
+/// Lookup d'une session par son code de jumelage 4 chiffres. Pratique pour
+/// les UIs où l'utilisateur tape un code court (SPA, second mobile) au lieu
+/// du token UUID complet. Renvoie token+status+jwt comme `/link/status/{token}`.
+#[utoipa::path(
+    get,
+    path = "/link/by-code/{code}",
+    tag = "link",
+    params(("code" = String, Path, description = "Pairing code (4 digits)")),
+    responses(
+        (status = 200, description = "Link session for code", body = LinkStatusResponse),
+        (status = 404, description = "No active session for that code")
+    )
+)]
+pub async fn link_by_code(
+    State(state): State<AppState>,
+    Path(code): Path<String>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    if !code.chars().all(|c| c.is_ascii_digit()) || code.len() != 4 {
+        return Err(ApiError::BadRequest(
+            "code must be 4 ASCII digits".to_string(),
+        ));
+    }
+    let link = state
+        .db
+        .get_link_by_code(&code)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    let status = match link.status {
+        LinkStatus::Pending => "pending",
+        LinkStatus::Confirmed => "confirmed",
+        LinkStatus::Expired => "expired",
+    };
+    let jwt = if link.status == LinkStatus::Confirmed {
+        link.encrypted_symkey
+            .as_deref()
+            .and_then(|b| std::str::from_utf8(b).ok())
+            .map(str::to_owned)
+    } else {
+        None
+    };
+    Ok(Json(serde_json::json!({
+        "token": link.token,
+        "status": status,
+        "jwt": jwt,
+        "expires_at": link.expires_at.to_rfc3339(),
+    })))
+}
+
 #[utoipa::path(
     get,
     path = "/link/{token}",

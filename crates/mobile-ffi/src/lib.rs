@@ -400,4 +400,116 @@ mod tests {
             jot_buffer_free(out);
         }
     }
+
+    #[test]
+    fn generate_dek_is_nonzero() {
+        let mut dek = [0u8; 32];
+        unsafe {
+            assert_eq!(jot_generate_dek(dek.as_mut_ptr()), 0);
+        }
+        assert_ne!(dek, [0u8; 32]);
+    }
+
+    #[test]
+    fn pubkey_from_privkey_matches_keypair() {
+        let mut priv_k = [0u8; 32];
+        let mut pub_from_keypair = [0u8; 32];
+        let mut pub_recomputed = [0u8; 32];
+        unsafe {
+            jot_generate_static_keypair(priv_k.as_mut_ptr(), pub_from_keypair.as_mut_ptr());
+            assert_eq!(
+                jot_pubkey_from_privkey(priv_k.as_ptr(), pub_recomputed.as_mut_ptr()),
+                0
+            );
+        }
+        assert_eq!(pub_from_keypair, pub_recomputed);
+    }
+
+    #[test]
+    fn derive_wrap_key_is_deterministic() {
+        let shared = [7u8; 32];
+        let mut a = [0u8; 32];
+        let mut b = [0u8; 32];
+        unsafe {
+            assert_eq!(jot_derive_wrap_key(shared.as_ptr(), a.as_mut_ptr()), 0);
+            assert_eq!(jot_derive_wrap_key(shared.as_ptr(), b.as_mut_ptr()), 0);
+        }
+        assert_eq!(a, b);
+        assert_ne!(a, shared);
+    }
+
+    #[test]
+    fn derive_bek_rejects_invalid_uuid() {
+        let priv_key = [3u8; 32];
+        let bad = std::ffi::CString::new("not-a-uuid").unwrap();
+        let mut bek = [0u8; 32];
+        unsafe {
+            // Returns non-zero (parse error) without writing the output.
+            assert_ne!(
+                jot_derive_bek(priv_key.as_ptr(), bad.as_ptr(), bek.as_mut_ptr()),
+                0
+            );
+        }
+        assert_eq!(bek, [0u8; 32]);
+    }
+
+    #[test]
+    fn encrypt_rejects_null_key() {
+        let pt = b"x";
+        let mut out = JotBuffer::empty();
+        unsafe {
+            assert_ne!(
+                jot_encrypt(std::ptr::null(), pt.as_ptr(), pt.len(), &mut out),
+                0
+            );
+        }
+        assert!(out.data.is_null());
+    }
+
+    #[test]
+    fn decrypt_rejects_tampered_blob() {
+        let key = [1u8; 32];
+        let pt = b"top secret";
+        let mut blob = JotBuffer::empty();
+        unsafe {
+            assert_eq!(
+                jot_encrypt(key.as_ptr(), pt.as_ptr(), pt.len(), &mut blob),
+                0
+            );
+            // Flip a tag byte.
+            *blob.data.add(blob.len - 1) ^= 0x01;
+            let mut out = JotBuffer::empty();
+            assert_ne!(jot_decrypt(key.as_ptr(), blob.data, blob.len, &mut out), 0);
+            assert!(out.data.is_null());
+            jot_buffer_free(blob);
+        }
+    }
+
+    #[test]
+    fn version_matches_cargo_pkg() {
+        let mut out = JotBuffer::empty();
+        unsafe {
+            assert_eq!(jot_version(&mut out), 0);
+            let bytes = std::slice::from_raw_parts(out.data, out.len);
+            let s = std::str::from_utf8(bytes).unwrap();
+            assert_eq!(s, env!("CARGO_PKG_VERSION"));
+            jot_buffer_free(out);
+        }
+    }
+
+    #[test]
+    fn extract_links_parses_page_and_block() {
+        let md =
+            std::ffi::CString::new("see [[Page]] and ((550e8400-e29b-41d4-a716-446655440000))")
+                .unwrap();
+        let mut out = JotBuffer::empty();
+        unsafe {
+            assert_eq!(jot_extract_links(md.as_ptr(), &mut out), 0);
+            let bytes = std::slice::from_raw_parts(out.data, out.len);
+            let s = std::str::from_utf8(bytes).unwrap();
+            assert!(s.contains("\"page\""), "expected page link, got: {s}");
+            assert!(s.contains("\"block\""), "expected block link, got: {s}");
+            jot_buffer_free(out);
+        }
+    }
 }

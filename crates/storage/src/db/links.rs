@@ -45,6 +45,23 @@ impl Db {
         Ok(())
     }
 
+    /// Lookup d'une session par son code de jumelage 4 chiffres. Renvoie la
+    /// session non-expirée la plus récente avec ce code (le code n'est pas
+    /// unique dans le temps, mais l'unicité actuelle suffit à 1/10000).
+    pub async fn get_link_by_code(&self, code: &str) -> Result<Option<LinkSession>, StorageError> {
+        let row = sqlx::query(
+            "SELECT token, code, status, pub_key_initiator, encrypted_symkey, expires_at
+             FROM link_sessions
+             WHERE code = ? AND status != 'expired'
+             ORDER BY expires_at DESC
+             LIMIT 1",
+        )
+        .bind(code)
+        .fetch_optional(&self.0)
+        .await?;
+        Ok(row.map(|r| link_from_row(&r)))
+    }
+
     pub async fn get_link(&self, token: &str) -> Result<Option<LinkSession>, StorageError> {
         let row = sqlx::query(
             "SELECT token, code, status, pub_key_initiator, encrypted_symkey, expires_at

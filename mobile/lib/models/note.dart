@@ -7,6 +7,8 @@ class Note {
   final int schemaVersion;
   final String? titleB64;
   final String? snippet;
+  final bool isJournal;
+  final String? journalDate; // YYYY-MM-DD pour les entrées de journal.
 
   const Note({
     required this.id,
@@ -17,6 +19,8 @@ class Note {
     this.schemaVersion = 0,
     this.titleB64,
     this.snippet,
+    this.isJournal = false,
+    this.journalDate,
   });
 
   factory Note.fromJson(Map<String, dynamic> j) => Note(
@@ -28,6 +32,8 @@ class Note {
         schemaVersion: (j['schema_version'] as num?)?.toInt() ?? 0,
         titleB64: j['title_b64'] as String?,
         snippet: j['snippet'] as String?,
+        isJournal: j['is_journal'] as bool? ?? false,
+        journalDate: j['journal_date'] as String?,
       );
 }
 

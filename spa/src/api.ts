@@ -27,8 +27,8 @@ async function authedFetch(input: string, init: RequestInit = {}): Promise<Respo
 }
 
 export interface Board { id: string; name: string; position: number }
-export interface Note  { id: string; note_type: string; position: number; shared?: boolean; snippet?: string; encrypted: boolean; schema_version?: number; title_b64?: string | null }
-export interface NoteMeta { id: string; board_id: string; note_type: string; blob_key: string; schema_version?: number; title_b64?: string | null }
+export interface Note  { id: string; note_type: string; position: number; shared?: boolean; snippet?: string; encrypted: boolean; schema_version?: number; title_b64?: string | null; updated_at?: string }
+export interface NoteMeta { id: string; board_id: string; note_type: string; blob_key: string; schema_version?: number; title_b64?: string | null; updated_at?: string }
 export interface DeviceSummary { id: string; name: string; last_seen: string }
 export type WsEvent = { event: string; [key: string]: unknown };
 
@@ -264,6 +264,15 @@ export async function getLinkStatus(linkToken: string): Promise<{ status: string
   return r.json();
 }
 
+/// Lookup d'une session par code de jumelage (4 chiffres) — pratique pour
+/// la SPA / second mobile qui n'a pas accès au token UUID complet.
+export async function getLinkByCode(code: string): Promise<{ token: string; status: string; jwt?: string; expires_at: string }> {
+  const r = await fetch(`${BASE}/link/by-code/${code}`);
+  if (r.status === 404) throw new Error("not_found");
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
 // ─── Identity ─────────────────────────────────────────────────────────────────
 
 export interface IdentityInfo { id: string; friendly_name: string; public_key_x25519?: string }
@@ -435,20 +444,68 @@ export async function getSharedWithMe(): Promise<SharedNote[]> {
 
 // ─── WebSocket ────────────────────────────────────────────────────────────────
 
-export function connectWs(onEvent: (e: WsEvent) => void): () => void {
-  const proto = location.protocol === "https:" ? "wss" : "ws";
-  let ws: WebSocket;
-  let delay = 1000;
-  let stopped = false;
+// ─── Shared WebSocket (singleton with pub-sub) ───────────────────────────────
+// We previously opened a fresh WS per component that needed events. Components
+// mounting and unmounting quickly (navigating between pages) caused a flurry of
+// open-then-immediately-close sockets that produced "connection interrupted"
+// warnings in the browser. Now there's a single WS for the whole app, and
+// `connectWs` just attaches a listener.
 
-  function connect() {
-    ws = new WebSocket(`${proto}://${location.host}/ws?token=${encodeURIComponent(token())}`);
-    ws.onmessage = (e) => { try { onEvent(JSON.parse(e.data as string)); } catch {} };
-    ws.onclose   = () => { if (!stopped) setTimeout(connect, Math.min((delay *= 2), 30000)); };
-    ws.onerror   = () => ws.close();
+let _ws: WebSocket | null = null;
+let _wsToken: string | null = null;
+let _wsDelay = 1000;
+let _wsStopped = false;
+const _wsListeners = new Set<(e: WsEvent) => void>();
+
+function ensureWs(): void {
+  const tk = token();
+  if (!tk) return;
+  // Token rotated or first connect: drop the old socket.
+  if (_ws && _wsToken !== tk) {
+    _wsStopped = true;
+    try { _ws.close(); } catch {}
+    _ws = null;
   }
-  connect();
-  return () => { stopped = true; ws.close(); };
+  if (_ws && (_ws.readyState === WebSocket.OPEN || _ws.readyState === WebSocket.CONNECTING)) {
+    return;
+  }
+  _wsStopped = false;
+  _wsToken = tk;
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  const sock = new WebSocket(`${proto}://${location.host}/ws?token=${encodeURIComponent(tk)}`);
+  _ws = sock;
+  sock.onopen = () => { _wsDelay = 1000; };
+  sock.onmessage = (e) => {
+    try {
+      const evt: WsEvent = JSON.parse(e.data as string);
+      _wsListeners.forEach((fn) => { try { fn(evt); } catch {} });
+    } catch { /* malformed frame */ }
+  };
+  sock.onerror = () => { try { sock.close(); } catch {} };
+  sock.onclose = () => {
+    _ws = null;
+    if (!_wsStopped && _wsListeners.size > 0) {
+      setTimeout(ensureWs, Math.min((_wsDelay *= 2), 30000));
+    }
+  };
+}
+
+export function connectWs(onEvent: (e: WsEvent) => void): () => void {
+  _wsListeners.add(onEvent);
+  ensureWs();
+  // Keep the socket alive even when listeners momentarily reach 0 (which happens
+  // during navigation between views that have / don't have a block editor).
+  // The browser closes it on tab close / logout via wsDisconnectAll().
+  return () => { _wsListeners.delete(onEvent); };
+}
+
+/** Force-close the shared socket (logout, token rotation). */
+export function wsDisconnectAll(): void {
+  _wsStopped = true;
+  _wsListeners.clear();
+  if (_ws) { try { _ws.close(); } catch {} }
+  _ws = null;
+  _wsToken = null;
 }
 
 // ─── JWT helpers ──────────────────────────────────────────────────────────────
@@ -468,7 +525,7 @@ export interface BlockDto {
   note_id: string;
   parent_block_id: string | null;
   position: number;
-  block_type: "text" | "heading" | "todo" | "quote" | "code" | "embed" | "divider";
+  block_type: "text" | "bullet" | "h1" | "h2" | "h3" | "todo" | "todo_done" | "quote" | "code" | "divider" | "embed" | "heading";
   content: string;            // base64 ciphertext
   metadata: string | null;    // base64 ciphertext
   collapsed: boolean;
@@ -571,6 +628,171 @@ export async function blocksWithTag(name: string): Promise<string[]> {
 export async function setNoteSchemaVersion(noteId: string, schema_version: number): Promise<void> {
   const r = await authedFetch(`${BASE}/notes/${noteId}/schema-version`, {
     method: "PATCH", body: JSON.stringify({ schema_version }),
+  });
+  if (!r.ok) throw new Error(await r.text());
+}
+
+// ─── Title index / pages / link reconciliation ───────────────────────────────
+
+export interface ServerTitleRow {
+  id: string;
+  board_id: string;
+  title_b64?: string | null;
+  updated_at: string;
+}
+
+export async function fetchTitleRows(): Promise<ServerTitleRow[]> {
+  const r = await authedFetch(`${BASE}/notes/titles`);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+export async function openJournal(date: string): Promise<{ note_id: string; board_id: string; journal_date: string; created: boolean }> {
+  const r = await authedFetch(`${BASE}/journal`, { method: "POST", body: JSON.stringify({ date }) });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+export async function createPage(args: {
+  title_b64: string;
+  plaintext_title_lc: string;
+  note_id?: string;
+  blob_key?: string;
+}): Promise<{ note_id: string; board_id: string; created: boolean; reconciled: number }> {
+  const r = await authedFetch(`${BASE}/pages`, { method: "POST", body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+export async function reconcileTitle(title: string, note_id: string): Promise<{ reconciled: number }> {
+  const r = await authedFetch(`${BASE}/links/reconcile-title`, {
+    method: "POST", body: JSON.stringify({ title, note_id }),
+  });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+// Session-level cache: null = unknown, false = disabled (skip calls), true = enabled.
+let _embeddingsEnabled: boolean | null = null;
+
+export async function upsertEmbedding(block_id: string, plaintext: string): Promise<void> {
+  if (_embeddingsEnabled === false) return;
+  const r = await authedFetch(`${BASE}/embeddings/upsert`, {
+    method: "POST", body: JSON.stringify({ block_id, plaintext }),
+  });
+  if (r.status === 403) { _embeddingsEnabled = false; return; }
+  if (!r.ok) throw new Error(await r.text());
+  _embeddingsEnabled = true;
+}
+
+export interface EmbeddingStatus { enabled: boolean; indexed: number; total: number }
+
+export async function getEmbeddingStatus(): Promise<EmbeddingStatus> {
+  const r = await authedFetch(`${BASE}/embeddings/status`);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+export async function setEmbeddingsEnabled(enabled: boolean): Promise<void> {
+  const r = await authedFetch(`${BASE}/embeddings/enabled`, {
+    method: "PUT", body: JSON.stringify({ enabled }),
+  });
+  if (!r.ok) throw new Error(await r.text());
+}
+
+export interface SuggestionHit { block_id: string; source_note_id: string; score: number; snippet_b64: string }
+
+export async function suggestionsRelated(opts: { note_id?: string; tag?: string; top_k?: number }): Promise<SuggestionHit[]> {
+  const qs = new URLSearchParams();
+  if (opts.note_id) qs.set("note_id", opts.note_id);
+  if (opts.tag) qs.set("tag", opts.tag);
+  if (opts.top_k) qs.set("top_k", String(opts.top_k));
+  const r = await authedFetch(`${BASE}/suggestions/related?${qs}`);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+export interface BlockVersionDto {
+  id: string;
+  block_id: string;
+  block_type: string;
+  content_b64: string;
+  metadata_b64: string | null;
+  created_at: string;
+}
+
+export async function listBlockVersions(blockId: string): Promise<BlockVersionDto[]> {
+  const r = await authedFetch(`${BASE}/blocks/${blockId}/versions`);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+export async function restoreBlockVersion(blockId: string, versionId: string): Promise<void> {
+  const r = await authedFetch(`${BASE}/blocks/${blockId}/versions/${versionId}/restore`, { method: "POST" });
+  if (!r.ok) throw new Error(await r.text());
+}
+
+export interface BlockCommentDto {
+  id: string;
+  block_id: string;
+  author_id: string;
+  content_b64: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export async function listBlockComments(blockId: string): Promise<BlockCommentDto[]> {
+  const r = await authedFetch(`${BASE}/blocks/${blockId}/comments`);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+export async function createBlockComment(blockId: string, content_b64: string): Promise<BlockCommentDto> {
+  const r = await authedFetch(`${BASE}/blocks/${blockId}/comments`, {
+    method: "POST", body: JSON.stringify({ content_b64 }),
+  });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+export async function deleteBlockComment(blockId: string, commentId: string): Promise<void> {
+  const r = await authedFetch(`${BASE}/blocks/${blockId}/comments/${commentId}`, { method: "DELETE" });
+  if (!r.ok) throw new Error(await r.text());
+}
+
+export async function fetchCommentCounts(noteId: string): Promise<Record<string, number>> {
+  const r = await authedFetch(`${BASE}/notes/${noteId}/comment-counts`);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+export interface BlockPermissionDto {
+  identity_id: string;
+  permission: "read" | "write" | "delete";
+  created_at: string;
+}
+
+export async function listBlockPermissions(blockId: string): Promise<BlockPermissionDto[]> {
+  const r = await authedFetch(`${BASE}/blocks/${blockId}/permissions`);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+export async function setBlockPermission(
+  blockId: string,
+  identityId: string,
+  permission: "read" | "write" | "delete",
+): Promise<void> {
+  const r = await authedFetch(`${BASE}/blocks/${blockId}/permissions`, {
+    method: "PUT",
+    body: JSON.stringify({ identity_id: identityId, permission }),
+  });
+  if (!r.ok) throw new Error(await r.text());
+}
+
+export async function removeBlockPermission(blockId: string, identityId: string): Promise<void> {
+  const r = await authedFetch(`${BASE}/blocks/${blockId}/permissions/${identityId}`, {
+    method: "DELETE",
   });
   if (!r.ok) throw new Error(await r.text());
 }

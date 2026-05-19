@@ -105,9 +105,35 @@ work.
 ## Testing
 
 ```bash
-# Rust FFI surface
+# Rust FFI surface  (12 tests — runs from the workspace root, no NDK required)
 cargo test -p jot-mobile-ffi
 
-# Flutter unit / widget tests
+# Flutter unit tests  (Dart fallback crypto layer)
 cd mobile && flutter test
 ```
+
+### What's covered
+
+**Rust (`crates/mobile-ffi/src/lib.rs`)**
+- AES-256-GCM round-trip & tampered-blob rejection
+- BEK → DEK chain derivation, invalid-UUID rejection
+- HKDF wrap-key determinism
+- X25519 keypair generation, `pubkey_from_privkey` consistency,
+  symmetric static-DH
+- `extract_links` for `[[page]]`, `((block-uuid))`, and `#tag`
+- `jot_version` matches `CARGO_PKG_VERSION`
+- Null-pointer / error-path returns
+
+**Dart (`mobile/test/crypto_test.dart`)** — exercises the
+`package:cryptography` fallback path used until `libjot_mobile_ffi.so` is
+bundled. Algorithms must stay byte-compatible with the Rust core:
+- AES-256-GCM round-trip with the `nonce || cipher || mac` wire format
+- Random-nonce non-determinism + tag/length tampering rejection
+- HKDF DEK / wrap-key determinism & domain separation
+- X25519 keypair generation, `publicKeyFromPrivate`, symmetric ECDH
+- Hex round-trip helpers
+
+The Dart tests intentionally avoid `_privKey()` and `SecureStore` so they
+run headless (no plugin channel). FFI-path coverage lives on the Rust
+side; the Dart bindings (`lib/services/ffi/bindings.dart`) are a thin
+generated translation.

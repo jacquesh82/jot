@@ -71,16 +71,35 @@ graph_add_memory(type="decision|task|next|fact|blocker", content="one sentence m
 - `files` lists the files this decision/task relates to (can be empty)
 - Log immediately when the item arises — not at session end
 
-## Full functional parity — API / CLI / SPA
+## Full functional parity — API / CLI / SPA / Mobile
 
-Every feature must be implemented consistently across all three surfaces:
+Every feature must be implemented consistently across all surfaces:
 
 - **API** — the capability must exist as a documented route.
 - **CLI** — a `jot <command>` must expose it from the terminal.
 - **SPA** — the web UI must provide equivalent access.
+- **Mobile** — the Flutter app under `mobile/` must offer the same flow.
 
-When implementing a new capability, always deliver all three before marking the task done.
+When implementing a new capability, always deliver all four before marking the task done.
 If one surface is blocked (e.g. a design decision pending), call it out explicitly rather than leaving it silently absent.
+
+## Mobile: deploy to the emulator after every change
+
+Whenever you modify anything under `mobile/` or `crates/mobile-ffi/`, redeploy
+to the local Android emulator so the change is exercised end-to-end. The
+helper script handles build + install + launch:
+
+```bash
+scripts/mobile-emulator.sh up        # idempotent: skips if already running
+scripts/mobile-emulator.sh deploy    # flutter build apk --debug → install → launch
+scripts/mobile-emulator.sh logs      # tail filtered logcat
+```
+
+Run `deploy` after **every** mobile-side edit — the emulator is the source of
+truth for "does it actually work". If the emulator isn't running, bring it up
+with `up` first. Fresh dev machines bootstrap with `scripts/setup-android-dev.sh`
+(Arch Linux only; installs JDK 17, SDK, NDK, CMake, system image, Flutter,
+scrcpy, and creates the `jot-test` AVD).
 
 ## Session End
 

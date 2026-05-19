@@ -4,15 +4,19 @@ pub mod board_keys;
 pub mod board_shares;
 pub mod boards;
 pub mod devices;
+pub mod embeddings;
 pub mod export;
 pub mod health;
 pub mod identity;
 pub mod invites;
+pub mod journal;
 pub mod link;
 pub mod notes;
+pub mod pages;
 pub mod register;
 pub mod shares;
 pub mod spa;
+pub mod suggestions;
 pub mod tags;
 pub mod ws;
 
@@ -38,6 +42,7 @@ pub fn build(state: AppState) -> Router {
         .route("/auth/register", post(auth::register_identity))
         .route("/auth/device", post(auth::register_device))
         .route("/link/init", post(link::init_link))
+        .route("/link/by-code/:code", get(link::link_by_code))
         .route("/link/:token", get(link::get_link))
         .route("/link/confirm", post(link::confirm_link))
         .route("/link/status/:token", get(link::link_status))
@@ -52,6 +57,10 @@ pub fn build(state: AppState) -> Router {
         .route("/identity/contacts", get(identity::get_recent_contacts))
         .route("/identity/lookup/:name", get(identity::lookup_by_name))
         .route("/notes", get(notes::list_notes).post(notes::create_note))
+        .route("/notes/titles", get(pages::list_titles))
+        .route("/pages", post(pages::create_page))
+        .route("/journal", post(journal::open_journal))
+        .route("/links/reconcile-title", post(pages::reconcile_title))
         .route("/notes/shared", get(shares::get_shared_with_me))
         .route("/notes/legacy-text", get(notes::list_legacy_text_notes))
         .route(
@@ -81,7 +90,29 @@ pub fn build(state: AppState) -> Router {
         .route("/blocks/:id/outdent", post(blocks::outdent_block))
         .route("/blocks/:id/backlinks", get(blocks::block_backlinks))
         .route("/blocks/:id/links", put(blocks::put_block_links))
+        .route("/blocks/:id/versions", get(blocks::list_versions))
+        .route(
+            "/blocks/:block_id/versions/:version_id/restore",
+            post(blocks::restore_version),
+        )
         .route("/notes/:id/backlinks", get(blocks::note_backlinks))
+        .route(
+            "/blocks/:id/comments",
+            get(blocks::list_comments).post(blocks::create_comment),
+        )
+        .route(
+            "/blocks/:block_id/comments/:comment_id",
+            delete(blocks::delete_comment),
+        )
+        .route("/notes/:id/comment-counts", get(blocks::comment_counts))
+        .route(
+            "/blocks/:id/permissions",
+            get(blocks::list_block_permissions).put(blocks::set_block_permission),
+        )
+        .route(
+            "/blocks/:id/permissions/:identity_id",
+            delete(blocks::remove_block_permission),
+        )
         .route("/tags", get(tags::list_tags))
         .route("/tags/:name", put(tags::put_tag))
         .route("/tags/:name/blocks", get(tags::blocks_with_tag))
@@ -124,6 +155,11 @@ pub fn build(state: AppState) -> Router {
             "/boards/:id/keys/:identity_id",
             put(board_keys::put_board_key).delete(board_keys::delete_board_key),
         )
+        .route("/embeddings/upsert", post(embeddings::upsert))
+        .route("/embeddings/status", get(embeddings::status))
+        .route("/embeddings/enabled", put(embeddings::set_enabled))
+        .route("/embeddings/reindex", post(embeddings::reindex))
+        .route("/suggestions/related", get(suggestions::related))
         .route("/export", get(export::export_data))
         .route("/devices", get(devices::list_devices))
         .route("/devices/:id", delete(devices::delete_device))

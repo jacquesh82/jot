@@ -161,9 +161,13 @@ a:hover { opacity: 0.8; }
 /* ── Main ────────────────────────────────────────────────────────────────────── */
 .app-main {
   grid-area: main;
-  overflow-y: auto;
+  overflow: hidden;
   padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
+.app-main > * { flex: 1; min-height: 0; }
 
 /* ── Footer ─────────────────────────────────────────────────────────────────── */
 .app-footer {
@@ -464,23 +468,18 @@ textarea.note-editor {
 
 /* ── Note panel (right sidebar) ──────────────────────────────────────────────── */
 .note-panel {
-  width: 0;
-  flex-shrink: 0;
-  overflow: hidden;
-  transition: width 0.18s ease;
+  /* Full-page editor: fills the .app-main grid area. */
+  width: 100%;
+  height: 100%;
+  min-height: 0;
   background: var(--surface);
-  border-left: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  position: relative;
+  overflow: hidden;
 }
 
-.note-panel.open {
-  /* width is set via inline style from panelWidth state */
-  min-width: 260px;
-}
-
-.note-panel.resizing { transition: none; user-select: none; }
+.note-panel.open { /* always "open" when mounted */ }
+.note-panel.resizing { user-select: none; }
 
 .note-panel-resize-handle {
   position: absolute;
@@ -810,3 +809,116 @@ textarea.note-editor {
 .register-card h2 { margin-bottom: 1rem; font-size: 1.2rem; }
 .register-cmd { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.9rem; font-family: monospace; font-size: 0.88rem; margin: 0.5rem 0 1rem; word-break: break-all; }
 .register-hint { font-size: 0.8rem; color: var(--text-muted); }
+
+/* Virtual tag page */
+.tag-page { padding: 24px; }
+.tag-page header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.tag-page h1 { margin: 0; }
+.tag-page-count { color: var(--muted, #888); }
+.tag-page ul { list-style: none; padding: 0; }
+.tag-page li { padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.tag-page li:hover { background: rgba(255,255,255,0.04); }
+.tag-page li { display: flex; justify-content: space-between; gap: 12px; }
+.tag-page .tag-row-text { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.tag-page .tag-row-date { color: var(--muted, #888); font-size: 0.85em; white-space: nowrap; }
+.item-date, .note-card-date { color: var(--muted, #888); font-size: 0.8em; margin-left: 8px; white-space: nowrap; }
+
+/* ── Block editor ────────────────────────────────────────────────────────────── */
+.block-handle {
+  position: relative;
+  color: var(--muted, #888);
+  cursor: grab;
+  user-select: none;
+  padding-top: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  font-size: 0.85em;
+  width: 16px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.block-row:hover > .block-line > .block-handle,
+.block-row.active > .block-line > .block-handle {
+  opacity: 1;
+}
+.block-handle.drop-target {
+  background: var(--accent, #4af);
+  color: #fff;
+  border-radius: 3px;
+}
+.block-row.multi-selected > .block-line > .block-handle { color: var(--accent, #4af); }
+
+/* comment count badge stays on handle */
+.block-handle.has-comments::after {
+  content: attr(data-comment-count);
+  position: absolute;
+  top: -4px; right: -8px;
+  background: var(--accent, #4af);
+  color: #fff;
+  font-size: 0.6em;
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 1px 5px;
+  pointer-events: none;
+  line-height: 1.2;
+}
+
+/* Type marker (bullet, checkbox) — sibling of .block-handle and .block-content */
+.block-type-marker {
+  flex-shrink: 0;
+  padding-top: 3px;
+  user-select: none;
+  min-width: 18px;
+  text-align: center;
+}
+
+/* --- Per-type rendering via data-type on .block-row --- */
+
+/* bullet */
+.block-row[data-type="bullet"] > .block-line > .block-type-marker::before { content: "•"; color: var(--muted, #888); }
+
+/* headings */
+.block-row[data-type="h1"] > .block-line > .block-content { font-size: 1.8em; font-weight: 700; line-height: 1.2; }
+.block-row[data-type="h2"] > .block-line > .block-content { font-size: 1.4em; font-weight: 600; line-height: 1.25; }
+.block-row[data-type="h3"] > .block-line > .block-content { font-size: 1.1em; font-weight: 600; }
+
+/* todo */
+.block-row[data-type="todo"] > .block-line > .block-type-marker::before { content: "☐"; }
+.block-row[data-type="todo_done"] > .block-line > .block-type-marker::before { content: "☑"; color: var(--accent, #4af); }
+.block-row[data-type="todo"] > .block-line > .block-type-marker,
+.block-row[data-type="todo_done"] > .block-line > .block-type-marker {
+  cursor: pointer;
+  font-size: 1.1em;
+}
+.block-row[data-type="todo_done"] > .block-line > .block-content { text-decoration: line-through; opacity: 0.6; }
+
+/* quote */
+.block-row[data-type="quote"] > .block-line {
+  border-left: 3px solid var(--muted, #888);
+  padding-left: 12px;
+  margin-left: 4px;
+}
+.block-row[data-type="quote"] > .block-line > .block-content { font-style: italic; }
+
+/* code */
+.block-row[data-type="code"] > .block-line > .block-content {
+  font-family: monospace;
+  background: rgba(255,255,255,0.05);
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 0.92em;
+  white-space: pre;
+}
+
+/* divider */
+.block-row[data-type="divider"] > .block-line > .block-content {
+  display: none;
+}
+.block-row[data-type="divider"] > .block-line::after {
+  content: "";
+  display: block;
+  flex: 1;
+  height: 1px;
+  background: rgba(255,255,255,0.12);
+  margin: 8px 0;
+}

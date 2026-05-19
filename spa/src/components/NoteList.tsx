@@ -4,14 +4,16 @@ import { toast } from "../toast";
 import {
   fetchNotes, createNote, deleteNote, connectWs,
   fetchBoardShares, shareBoardWith, revokeBoardShare,
-  getRecentContacts,
+  getRecentContacts, patchNoteTitle,
   type Note, type WsEvent, type BoardShareEntry, type IdentityInfo,
 } from "../api";
 import { notesView } from "../viewMode";
 import { selectedNoteId } from "../selectedNote";
 import { refreshSidebar } from "../sidebarRefresh";
 import { NoteEditor } from "./NoteEditor";
-import { decryptBlock } from "../blocks/crypto";
+import { decryptBlock, encryptBlock } from "../blocks/crypto";
+import { applyLocalChange as applyTitleChange } from "../blocks/titleIndex";
+import { timeAgo } from "../timeAgo";
 import { t } from "../i18n";
 
 interface Props { boardId: string; readOnly?: boolean }
@@ -36,10 +38,19 @@ export function NoteList({ boardId, readOnly = false }: Props) {
     load();
     stopWs.current = connectWs(onWs);
     const onTitleChanged = () => load();
+    const onNoteDeleted = (e: Event) => {
+      const id = (e as CustomEvent).detail?.id;
+      if (id) setNotes(p => p.filter(n => n.id !== id));
+    };
+    const onNoteEncrypted = () => load();
     window.addEventListener("note-title-changed", onTitleChanged);
+    window.addEventListener("note-deleted", onNoteDeleted);
+    window.addEventListener("note-encrypted", onNoteEncrypted);
     return () => {
       stopWs.current?.();
       window.removeEventListener("note-title-changed", onTitleChanged);
+      window.removeEventListener("note-deleted", onNoteDeleted);
+      window.removeEventListener("note-encrypted", onNoteEncrypted);
     };
   }, [boardId]);
 
@@ -64,10 +75,18 @@ export function NoteList({ boardId, readOnly = false }: Props) {
 
   async function handleAdd(e: Event) {
     e.preventDefault();
-    if (!newText.trim()) return;
+    const titleText = newText.trim();
+    if (!titleText) return;
     setBusy(true);
     try {
-      const { id } = await createNote(boardId, newText.trim());
+      // The "New note…" input now sets the note's TITLE rather than its content.
+      // We create an empty note, then PATCH the encrypted title.
+      const { id } = await createNote(boardId, "");
+      try {
+        const ct = await encryptBlock(boardId, id, titleText);
+        await patchNoteTitle(id, ct);
+        applyTitleChange(id, titleText, boardId);
+      } catch (err) { console.warn("title encrypt/save failed", err); }
       setNewText("");
       await load();
       selectedNoteId.value = id;
@@ -237,6 +256,7 @@ export function NoteList({ boardId, readOnly = false }: Props) {
                     <span class="item-name">
                       {titles[note.id] || note.snippet || <span style={{ fontFamily: "monospace", opacity: 0.5 }}>{note.id.slice(0, 8)}</span>}
                     </span>
+                    {note.updated_at && <span class="item-date">{timeAgo(note.updated_at)}</span>}
                     <span class="lock-tip" data-tip={note.encrypted ? t("notelist.encrypted") : t("notelist.notEncrypted")}>
                       {note.encrypted
                         ? <Lock size={12} style={{ color: "var(--success)", flexShrink: 0 }} />
@@ -292,6 +312,7 @@ export function NoteList({ boardId, readOnly = false }: Props) {
                     {titles[note.id] || note.snippet || <span class="note-id">{note.id.slice(0, 8)}…</span>}
                   </span>
                   <span class="note-card-type">{note.note_type}</span>
+                  {note.updated_at && <span class="note-card-date">{timeAgo(note.updated_at)}</span>}
                 </div>
               );
             })}
@@ -299,10 +320,8 @@ export function NoteList({ boardId, readOnly = false }: Props) {
         )}
       </div>
 
-      <NoteEditor
-        onDeleted={(id) => setNotes((p) => p.filter((n) => n.id !== id))}
-        onEncrypted={() => load()}
-      />
+      {/* NoteEditor is mounted globally in App.tsx so it works from any view.
+          We still pass list-local handlers via custom events. */}
     </div>
   );
 }

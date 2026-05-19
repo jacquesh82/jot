@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { t } from "../i18n";
 
-export type SlashId = "text" | "heading" | "todo" | "quote" | "code" | "divider";
+export type SlashId =
+  | "text" | "bullet"
+  | "h1" | "h2" | "h3"
+  | "todo" | "quote" | "code" | "divider";
+
 export interface SlashItem { id: SlashId; }
 
 interface Props {
@@ -10,7 +14,10 @@ interface Props {
 }
 
 const ITEMS: SlashItem[] = [
-  { id: "heading" },
+  { id: "bullet" },
+  { id: "h1" },
+  { id: "h2" },
+  { id: "h3" },
   { id: "todo" },
   { id: "quote" },
   { id: "code" },

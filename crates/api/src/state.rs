@@ -13,6 +13,8 @@ pub enum WsEvent {
     BlockUpdated { note_id: String, block_id: String },
     BlockMoved { note_id: String, block_id: String },
     BlockDeleted { note_id: String, block_id: String },
+    PageResolved { title: String, note_id: String },
+    EmbeddingIndexed { block_id: String, indexed: i64, total: i64 },
 }
 
 #[derive(Clone)]
@@ -26,6 +28,7 @@ pub struct AppState {
     pub schema_version: i64,
     /// Raw 32-byte X25519 identity private key — served to the SPA so CLI and web share the same key pair.
     pub identity_privkey: [u8; 32],
+    pub ruvector: Arc<dyn crate::ruvector::Ruvector>,
 }
 
 impl AppState {
@@ -46,6 +49,7 @@ impl AppState {
             open_registration: false,
             schema_version: 0,
             identity_privkey,
+            ruvector: crate::ruvector::make_default(),
         }
     }
 

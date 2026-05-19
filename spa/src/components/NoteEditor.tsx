@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import {
   X, Save, Share2, Trash2, Eye, Code, UserPlus, Check, Lock,
   Bold, Italic, Strikethrough, Heading1, Heading2, Heading3,
-  Code2, Quote, List, ListOrdered, Link2, Minus,
+  Code2, Quote, List, ListOrdered, Link2, Minus, ChevronLeft,
 } from "lucide-react";
 import { toast } from "../toast";
 import { t } from "../i18n";
@@ -21,16 +21,26 @@ import {
 import { selectedNoteId } from "../selectedNote";
 import { BlockEditor } from "./BlockEditor";
 import { migrateNoteToBlocks } from "../blocks/migrate";
+import { decryptBlock } from "../blocks/crypto";
+import { timeAgo } from "../timeAgo";
 
 interface Props {
-  onDeleted: (id: string) => void;
+  /** Optional callbacks. NoteEditor ALSO dispatches "note-deleted" and
+   *  "note-encrypted" window events so any list elsewhere can refresh. */
+  onDeleted?: (id: string) => void;
   onEncrypted?: (id: string) => void;
 }
 
 type ViewMode = "raw" | "preview";
 
-export function NoteEditor({ onDeleted, onEncrypted }: Props) {
-  const noteId = selectedNoteId.value;
+export function NoteEditor({ onDeleted, onEncrypted }: Props = {}) {
+  // Explicit subscription to the signal — guarantees a re-render when the value
+  // changes even when the component is mounted at the App root.
+  const [noteId, setNoteIdState] = useState<string | null>(selectedNoteId.value);
+  useEffect(() => {
+    const unsub = selectedNoteId.subscribe((v) => setNoteIdState(v));
+    return () => unsub();
+  }, []);
   const [content, setContent] = useState("");
   const [draft, setDraft] = useState("");
   const [mode, setMode] = useState<ViewMode>("raw");
@@ -48,6 +58,8 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props) {
   const [boardId, setBoardId] = useState<string | null>(null);
   const [schemaVersion, setSchemaVersion] = useState<number>(0);
   const [noteType, setNoteType] = useState<string>("text");
+  const [headerTitle, setHeaderTitle] = useState<string>("");
+  const [updatedAt, setUpdatedAt] = useState<string>("");
   const [panelWidth, setPanelWidth] = useState(() => {
     const v = localStorage.getItem(PANEL_WIDTH_KEY);
     return v ? parseInt(v, 10) : DEFAULT_WIDTH;
@@ -64,6 +76,12 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props) {
     setLoadError(null);
     setShowSharing(false);
     setShareError(null);
+    // Reset boardId + schemaVersion so BlockEditor doesn't mount with the previous
+    // note's (boardId, noteId) pair while we're still fetching the new meta —
+    // that mismatch caused all blocks to decrypt to empty strings.
+    setBoardId(null);
+    setSchemaVersion(0);
+    setHeaderTitle("");
     load(noteId);
   }, [noteId]);
 
@@ -71,19 +89,48 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props) {
     if (mode === "raw" && textareaRef.current) textareaRef.current.focus();
   }, [mode]);
 
+  // When the user changes the title in BlockEditor, refresh our header label.
+  useEffect(() => {
+    const onTitleChanged = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (noteId && detail?.noteId === noteId) {
+        load(noteId);
+      }
+    };
+    window.addEventListener("note-title-changed", onTitleChanged);
+    return () => window.removeEventListener("note-title-changed", onTitleChanged);
+  }, [noteId]);
+
   async function load(id: string) {
     try {
       let meta = await fetchNoteMeta(id);
       setBoardId(meta.board_id);
       setNoteType(meta.note_type);
+      setUpdatedAt(meta.updated_at ?? "");
+
+      const sv = meta.schema_version ?? 0;
+      // Block-schema text notes: skip the legacy blob fetch entirely — content lives in
+      // the blocks table and is loaded by BlockEditor. fetchNoteContent would otherwise
+      // 400/404 on /boards/:id/key and /notes/:id/dek for owners with no legacy blob.
+      if (meta.note_type === "text" && sv >= 1) {
+        setContent("");
+        setDraft("");
+        setIsEncrypted(true);
+        setSchemaVersion(sv);
+        try {
+          setHeaderTitle(meta.title_b64
+            ? await decryptBlock(meta.board_id, id, meta.title_b64)
+            : "");
+        } catch { setHeaderTitle(""); }
+        return;
+      }
+
       const { content: text, encrypted } = await fetchNoteContent(id);
       setContent(text);
       setDraft(text);
       setIsEncrypted(encrypted);
 
       // Auto-migrate legacy text notes (schema_version=0) to block structure (v1).
-      // Skip if already migrated this session to avoid re-running on re-render.
-      const sv = meta.schema_version ?? 0;
       if (meta.note_type === "text" && sv === 0 && !migratedRef.current.has(id)) {
         migratedRef.current.add(id);
         try {
@@ -100,6 +147,11 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props) {
         }
       }
       setSchemaVersion(meta.schema_version ?? 0);
+      try {
+        setHeaderTitle(meta.title_b64
+          ? await decryptBlock(meta.board_id, id, meta.title_b64)
+          : "");
+      } catch { setHeaderTitle(""); }
     } catch (e) {
       setLoadError(String(e));
     }
@@ -113,6 +165,7 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props) {
       setIsEncrypted(true);
       toast(t("editor.noteEncrypted"), "success");
       onEncrypted?.(noteId);
+      window.dispatchEvent(new CustomEvent("note-encrypted", { detail: { id: noteId } }));
     } catch (e) {
       toast(String(e), "error");
     } finally {
@@ -145,8 +198,10 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props) {
     try {
       await deleteNote(noteId);
       toast(t("editor.noteDeleted"), "success");
+      const deletedId = noteId;
       selectedNoteId.value = null;
-      onDeleted(noteId);
+      onDeleted?.(deletedId);
+      window.dispatchEvent(new CustomEvent("note-deleted", { detail: { id: deletedId } }));
     } catch (e) {
       toast(String(e), "error");
     }
@@ -204,6 +259,45 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props) {
   }
 
   // ── Markdown insertion helpers ───────────────────────────────────────────────
+
+  /** Apply a markdown wrapper to the active contentEditable selection (block-mode).
+   *  Returns true if we handled it; false to let the legacy textarea path run. */
+  function applyToBlockSelection(before: string, after: string, placeholder: string): boolean {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return false;
+    const range = sel.getRangeAt(0);
+    const startEl = range.startContainer.nodeType === Node.ELEMENT_NODE
+      ? (range.startContainer as HTMLElement)
+      : range.startContainer.parentElement;
+    const root = startEl?.closest('.block-content[contenteditable="true"]') as HTMLElement | null;
+    if (!root) return false;
+
+    const selected = sel.toString();
+    const replacement = before + (selected || placeholder) + after;
+    range.deleteContents();
+    const node = document.createTextNode(replacement);
+    range.insertNode(node);
+
+    // Place caret on the inserted placeholder if no selection, else after the inserted text.
+    const innerStart = (node.textContent ?? "").indexOf(before) + before.length;
+    const innerEnd = innerStart + (selected || placeholder).length;
+    const newRange = document.createRange();
+    newRange.setStart(node, innerStart);
+    newRange.setEnd(node, innerEnd);
+    sel.removeAllRanges();
+    sel.addRange(newRange);
+
+    // Tell the contentEditable parent something changed so BlockEditor's autocomplete /
+    // blur-save flow notices.
+    root.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: replacement }));
+    return true;
+  }
+
+  function applyFormat(before: string, after: string, placeholder: string) {
+    if (applyToBlockSelection(before, after, placeholder)) return;
+    insert(before, after, placeholder);
+  }
+
   function insert(before: string, after: string, placeholder: string) {
     const el = textareaRef.current;
     if (!el) return;
@@ -283,16 +377,18 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props) {
   const open = !!noteId;
 
   return (
-    <aside
-      class={`note-panel ${open ? "open" : ""} ${resizing ? "resizing" : ""}`}
-      style={open ? { width: `${panelWidth}px` } : undefined}
-    >
+    <aside class={`note-panel ${open ? "open" : ""}`}>
       {open && (
         <>
-          <div class="note-panel-resize-handle" onMouseDown={startResize} />
           {/* ── Header ── */}
           <div class="note-panel-header">
-            <span class="note-panel-id">{noteId?.slice(0, 8)}</span>
+            <button class="btn-icon" onClick={() => (selectedNoteId.value = null)} title={t("editor.back")} style={{ marginRight: "8px" }}>
+              <ChevronLeft size={16} />
+            </button>
+            <span class="note-panel-id" title={noteId ?? ""}>
+              {headerTitle || t("editor.untitled")}
+              {updatedAt && <span class="note-panel-updated"> · {timeAgo(updatedAt)}</span>}
+            </span>
             <div class="btn-group">
               <button
                 class={`btn-icon ${mode === "raw" ? "btn-primary" : ""}`}
@@ -336,26 +432,27 @@ export function NoteEditor({ onDeleted, onEncrypted }: Props) {
             </div>
           </div>
 
-          {/* ── Markdown toolbar (raw mode only) ── */}
-          {mode === "raw" && (
-            <div class="note-panel-toolbar">
-              <button class="tb-btn" title="Bold (Ctrl+B)" onClick={() => insert("**", "**", "bold")}><Bold size={13} /></button>
-              <button class="tb-btn" title="Italic (Ctrl+I)" onClick={() => insert("*", "*", "italic")}><Italic size={13} /></button>
-              <button class="tb-btn" title="Strikethrough" onClick={() => insert("~~", "~~", "text")}><Strikethrough size={13} /></button>
+          {/* ── Markdown toolbar (raw mode AND block mode) ── */}
+          {(mode === "raw" || (noteType === "text" && schemaVersion >= 1)) && (
+            <div class="note-panel-toolbar"
+                 onMouseDown={(e) => e.preventDefault() /* keep block-content focus + selection */}>
+              <button class="tb-btn" title="Bold (Ctrl+B)" onClick={() => applyFormat("**", "**", "bold")}><Bold size={13} /></button>
+              <button class="tb-btn" title="Italic (Ctrl+I)" onClick={() => applyFormat("*", "*", "italic")}><Italic size={13} /></button>
+              <button class="tb-btn" title="Strikethrough" onClick={() => applyFormat("~~", "~~", "text")}><Strikethrough size={13} /></button>
               <span class="tb-sep" />
-              <button class="tb-btn" title="Heading 1" onClick={() => insert("# ", "", "Heading")}><Heading1 size={13} /></button>
-              <button class="tb-btn" title="Heading 2" onClick={() => insert("## ", "", "Heading")}><Heading2 size={13} /></button>
-              <button class="tb-btn" title="Heading 3" onClick={() => insert("### ", "", "Heading")}><Heading3 size={13} /></button>
+              <button class="tb-btn" title="Heading 1" onClick={() => applyFormat("# ", "", "Heading")}><Heading1 size={13} /></button>
+              <button class="tb-btn" title="Heading 2" onClick={() => applyFormat("## ", "", "Heading")}><Heading2 size={13} /></button>
+              <button class="tb-btn" title="Heading 3" onClick={() => applyFormat("### ", "", "Heading")}><Heading3 size={13} /></button>
               <span class="tb-sep" />
-              <button class="tb-btn" title="Inline code" onClick={() => insert("`", "`", "code")}><Code size={13} /></button>
-              <button class="tb-btn" title="Code block" onClick={insertCodeBlock}><Code2 size={13} /></button>
+              <button class="tb-btn" title="Inline code" onClick={() => applyFormat("`", "`", "code")}><Code size={13} /></button>
+              <button class="tb-btn" title="Code block" onClick={() => applyToBlockSelection("```\n", "\n```", "code") || insertCodeBlock()}><Code2 size={13} /></button>
               <span class="tb-sep" />
-              <button class="tb-btn" title="Blockquote" onClick={() => insert("> ", "", "quote")}><Quote size={13} /></button>
-              <button class="tb-btn" title="Bulleted list" onClick={() => insert("- ", "", "item")}><List size={13} /></button>
-              <button class="tb-btn" title="Numbered list" onClick={() => insert("1. ", "", "item")}><ListOrdered size={13} /></button>
+              <button class="tb-btn" title="Blockquote" onClick={() => applyFormat("> ", "", "quote")}><Quote size={13} /></button>
+              <button class="tb-btn" title="Bulleted list" onClick={() => applyFormat("- ", "", "item")}><List size={13} /></button>
+              <button class="tb-btn" title="Numbered list" onClick={() => applyFormat("1. ", "", "item")}><ListOrdered size={13} /></button>
               <span class="tb-sep" />
-              <button class="tb-btn" title="Link (Ctrl+K)" onClick={insertLink}><Link2 size={13} /></button>
-              <button class="tb-btn" title="Horizontal rule" onClick={insertHR}><Minus size={13} /></button>
+              <button class="tb-btn" title="Link (Ctrl+K)" onClick={() => applyToBlockSelection("[", "](url)", "text") || insertLink()}><Link2 size={13} /></button>
+              <button class="tb-btn" title="Horizontal rule" onClick={() => applyToBlockSelection("\n---\n", "", "") || insertHR()}><Minus size={13} /></button>
             </div>
           )}
 

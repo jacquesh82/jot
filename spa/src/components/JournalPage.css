@@ -1,0 +1,120 @@
+.journal-page {
+  display: grid;
+  grid-template-columns: 1fr 260px;
+  gap: 24px;
+  padding: 16px 24px;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.journal-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.journal-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(127,127,127,0.18);
+}
+.journal-title {
+  margin: 0;
+  font-size: 1.1em;
+  text-transform: capitalize;
+  flex: 1;
+}
+.day-nav {
+  background: transparent;
+  border: 1px solid rgba(127,127,127,0.25);
+  border-radius: 6px;
+  padding: 4px 6px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.day-nav:hover { background: rgba(127,127,127,0.12); }
+.day-today {
+  background: var(--accent, #4af);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 12px;
+  cursor: pointer;
+  font: inherit;
+}
+.day-today:hover { filter: brightness(1.1); }
+.journal-editor {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-top: 12px;
+}
+.journal-editor .muted { color: var(--text-muted, #888); }
+.journal-calendar { padding-top: 12px; }
+
+.mini-calendar {
+  background: var(--surface, rgba(127,127,127,0.06));
+  border: 1px solid rgba(127,127,127,0.18);
+  border-radius: 8px;
+  padding: 10px;
+  position: sticky;
+  top: 0;
+}
+.mini-calendar header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.mini-calendar header span { font-weight: 600; text-transform: capitalize; }
+.mini-calendar button {
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font: inherit;
+}
+.mini-calendar button:hover:not(:disabled) { background: rgba(127,127,127,0.18); }
+
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-weekdays span {
+  text-align: center;
+  font-size: 0.7em;
+  color: var(--text-muted, #888);
+  padding: 2px 0;
+  text-transform: uppercase;
+}
+.cal-day {
+  aspect-ratio: 1;
+  min-width: 24px;
+  padding: 0;
+  font-size: 0.85em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cal-day.has-notes { color: inherit; position: relative; }
+.cal-day.has-notes::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent, #4af);
+}
+.cal-day.today { background: rgba(74,144,226,0.18); font-weight: 700; border-radius: 4px; }
+.cal-day.selected {
+  outline: 2px solid var(--accent, #4af);
+  border-radius: 4px;
+  background: rgba(74,144,226,0.12);
+}

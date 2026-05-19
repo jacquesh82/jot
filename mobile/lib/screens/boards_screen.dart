@@ -14,14 +14,6 @@ class BoardsScreen extends ConsumerWidget {
     final boards = ref.watch(boardsProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('jot'),
-        actions: [
-          IconButton(icon: const Icon(Icons.devices), onPressed: () => context.push('/devices')),
-          IconButton(icon: const Icon(Icons.person), onPressed: () => context.push('/profile')),
-          IconButton(icon: const Icon(Icons.settings), onPressed: () => context.push('/settings')),
-        ],
-      ),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(boardsProvider),
         child: boards.when(
@@ -30,14 +22,15 @@ class BoardsScreen extends ConsumerWidget {
           data: (list) {
             if (list.isEmpty) {
               return const EmptyState(
-                message: 'Aucun board. Crée-en un avec le bouton +.',
+                title: 'Pas encore de board',
+                message: 'Crée ton premier board avec le bouton + en bas à droite.',
                 icon: Icons.dashboard_outlined,
               );
             }
             return ListView.separated(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 96),
               itemCount: list.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (_, i) => _BoardTile(list[i]),
             );
           },
@@ -54,7 +47,7 @@ class BoardsScreen extends ConsumerWidget {
   Future<void> _create(BuildContext context, WidgetRef ref) async {
     final name = await showDialog<String>(
       context: context,
-      builder: (_) => _NameDialog(title: 'Nouveau board'),
+      builder: (_) => const _NameDialog(title: 'Nouveau board'),
     );
     if (name == null || name.isEmpty) return;
     try {
@@ -73,16 +66,80 @@ class _BoardTile extends StatelessWidget {
   const _BoardTile(this.board);
   final Board board;
 
+  Color _hue(BuildContext context) {
+    // Stable colour per board, picked from the seed palette so it feels coherent.
+    final palette = [
+      Theme.of(context).colorScheme.primaryContainer,
+      Theme.of(context).colorScheme.tertiaryContainer,
+      Theme.of(context).colorScheme.secondaryContainer,
+    ];
+    return palette[board.id.hashCode.abs() % palette.length];
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        leading: const Icon(Icons.dashboard_outlined),
-        title: Text(board.name),
-        trailing: board.shared
-            ? const Tooltip(message: 'Partagé', child: Icon(Icons.people_outline))
-            : const Icon(Icons.chevron_right),
+    final cs = Theme.of(context).colorScheme;
+    final initial = board.name.trim().isEmpty
+        ? '?'
+        : board.name.trim().substring(0, 1).toUpperCase();
+    return Material(
+      color: cs.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
         onTap: () => context.push('/boards/${board.id}/notes'),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: _hue(context),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  initial,
+                  style: TextStyle(
+                    color: cs.onSurface,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 18,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      board.name,
+                      style: Theme.of(context).textTheme.titleMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      board.shared ? 'Partagé' : 'Privé',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              if (board.shared)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Icon(Icons.people_outline,
+                      color: cs.onSurfaceVariant, size: 20),
+                ),
+              Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+            ],
+          ),
+        ),
       ),
     );
   }

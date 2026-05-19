@@ -25,6 +25,16 @@ pub enum BlockCmd {
         note: Uuid,
         #[arg(long, default_value_t = false)]
         tree: bool,
+        /// Filter by block_type (e.g. --type todo)
+        #[arg(long, value_name = "TYPE")]
+        r#type: Option<String>,
+    },
+    /// Change the block_type of a block
+    Type {
+        id: Uuid,
+        /// New type: text, bullet, h1, h2, h3, todo, todo_done, quote, code, divider
+        #[arg(value_name = "TYPE")]
+        block_type: String,
     },
     /// Show a single block's content
     Show { id: Uuid },
@@ -87,15 +97,23 @@ pub async fn run(cmd: BlockCmd) -> Result<(), CliError> {
                 .await?;
             println!("{}", b.id);
         }
-        BlockCmd::List { note, tree } => {
+        BlockCmd::List { note, tree, r#type } => {
             let blocks = client.list_blocks(note).await?;
+            let filtered: Vec<_> = blocks
+                .iter()
+                .filter(|b| r#type.as_deref().map_or(true, |t| b.block_type.as_str() == t))
+                .collect();
             if tree {
-                print_tree(&blocks);
+                print_tree_filtered(&filtered);
             } else {
-                for b in &blocks {
-                    println!("{} [{}] pos={}", b.id, b.block_type.as_str(), b.position);
+                for b in &filtered {
+                    println!("{} [{}] pos={:.3}", b.id, b.block_type.as_str(), b.position);
                 }
             }
+        }
+        BlockCmd::Type { id, block_type } => {
+            client.patch_block(id, Some(&block_type), None).await?;
+            println!("Block {} → type={}", id, block_type);
         }
         BlockCmd::Show { id } => {
             let b = client.get_block(id).await?;
@@ -274,6 +292,19 @@ fn print_tree(blocks: &[jot_core::models::Block]) {
             a.position
                 .partial_cmp(&b.position)
                 .unwrap_or(std::cmp::Ordering::Equal)
+        });
+    }
+    walk(&by_parent, None, 0);
+}
+
+fn print_tree_filtered(blocks: &[&jot_core::models::Block]) {
+    let mut by_parent: HashMap<Option<Uuid>, Vec<&jot_core::models::Block>> = HashMap::new();
+    for b in blocks {
+        by_parent.entry(b.parent_block_id).or_default().push(*b);
+    }
+    for kids in by_parent.values_mut() {
+        kids.sort_by(|a, b| {
+            a.position.partial_cmp(&b.position).unwrap_or(std::cmp::Ordering::Equal)
         });
     }
     walk(&by_parent, None, 0);

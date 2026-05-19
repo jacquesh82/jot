@@ -43,7 +43,7 @@ class _State extends ConsumerState<ServerScreen> {
       final tok = await SecureStore.token();
       if (tok != null && tok.isNotEmpty) {
         ref.read(authStateProvider.notifier).state = AuthState.loggedIn;
-        context.go('/boards');
+        context.go('/home');
       } else {
         context.go('/onboarding');
       }

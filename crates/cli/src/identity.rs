@@ -1,5 +1,6 @@
 use crate::error::CliError;
 use jot_core::crypto::{generate_static_keypair, static_diffie_hellman};
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use x25519_dalek::{PublicKey, StaticSecret};
 
@@ -28,6 +29,7 @@ pub fn load_or_generate() -> Result<(StaticSecret, PublicKey), CliError> {
     }
     std::fs::write(&key_path, secret.to_bytes())
         .map_err(|e| CliError::Config(format!("cannot write identity key: {e}")))?;
+    #[cfg(unix)]
     std::fs::set_permissions(&key_path, std::fs::Permissions::from_mode(0o600))
         .map_err(|e| CliError::Config(format!("cannot set key permissions: {e}")))?;
 

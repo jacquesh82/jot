@@ -1,7 +1,10 @@
 import * as api from "../api";
 import { encryptBlock } from "./crypto";
 import type { BlockNode } from "./tree";
+import { positionAfter } from "./tree";
 import { snapshotSubtree, recreateSubtree, type UndoStack } from "./undo";
+import { extractLinks } from "./links";
+import { snapshot as titleSnapshot } from "./titleIndex";
 
 export interface KeymapCtx {
   noteId: string;
@@ -19,22 +22,43 @@ function siblingPosition(blocks: BlockNode[], parent_id: string | null, after: B
   void parent_id; void blocks;
 }
 
-export async function newBlockBelow(ctx: KeymapCtx) {
+/** Returns the list prefix ("- ", "* ", or "+ ") if the text is a list item, else "". */
+function detectListPrefix(text: string): string {
+  const m = text.match(/^([-*+] )/);
+  return m ? m[1] : "";
+}
+
+const CONTINUING_TYPES = new Set(["bullet", "todo", "quote"]);
+
+export async function newBlockBelow(ctx: KeymapCtx, currentText?: string, currentType?: string) {
   const cur = ctx.blocks[ctx.activeIdx];
   const parent_id = cur?.parent_block_id ?? null;
-  const position = cur ? cur.position + 0.5 : undefined;
-  const ct = await encryptBlock(ctx.boardId, ctx.noteId, "");
+  const siblings = ctx.blocks.filter(b => b.parent_block_id === parent_id);
+  const position = positionAfter(siblings, cur ?? null);
+
+  const text = currentText ?? cur?.plaintext ?? "";
+  const type = currentType ?? cur?.block_type ?? "text";
+
+  // Legacy text blocks with "- " prefix (raw prefix in content, not block_type=bullet)
+  const prefix = detectListPrefix(text);
+  const isEmptyListItem = prefix && text.trimEnd() === prefix.trimEnd();
+
+  // Type-based continuation for typed blocks
+  const continueType = CONTINUING_TYPES.has(type) && text.trim() !== "" ? type : "text";
+  const newContent = isEmptyListItem ? "" : (type === "text" ? prefix : "");
+  const newType = isEmptyListItem ? "text" : continueType;
+
+  const ct = await encryptBlock(ctx.boardId, ctx.noteId, newContent);
   const created = await api.createBlock(ctx.noteId, {
-    parent_id, position, block_type: "text", content_b64: ct,
+    parent_id, position, block_type: newType, content_b64: ct,
   });
   ctx.undoStack.push({
     label: "new block",
     undo: async () => { try { await api.deleteBlock(created.id); } catch {} await ctx.refresh(); },
     redo: async () => {
       const again = await api.createBlock(ctx.noteId, {
-        parent_id, position, block_type: "text", content_b64: ct,
+        parent_id, position, block_type: newType, content_b64: ct,
       });
-      // The recreated block has a NEW id — patch the entry so a second undo still works.
       created.id = again.id;
       await ctx.refresh();
     },
@@ -47,6 +71,63 @@ function precedingSibling(blocks: BlockNode[], cur: BlockNode): BlockNode | null
   const siblings = blocks.filter(b => b.parent_block_id === cur.parent_block_id);
   const idx = siblings.findIndex(b => b.id === cur.id);
   return idx > 0 ? siblings[idx - 1] : null;
+}
+
+/** Split the active block at the caret. "before" stays in the current block,
+ *  "after" goes into a brand-new sibling below. Caret lands at the start of
+ *  the new block (the editor's setActive will focus it). */
+export async function splitBlockAtCaret(
+  ctx: KeymapCtx,
+  block: BlockNode,
+  before: string,
+  after: string,
+) {
+  // 1) Truncate the current block to "before"
+  const newCtOld = await encryptBlock(ctx.boardId, ctx.noteId, before);
+  const oldCt = block.content;
+  const oldPlaintext = block.plaintext;
+  await api.patchBlock(block.id, { content_b64: newCtOld });
+
+  // 2) Create a new sibling below with "after", preserving any list prefix.
+  // Exit list when "before" is only the prefix (empty list item).
+  const prefix = detectListPrefix(before);
+  const isEmptyListItem = prefix && before.trimEnd() === prefix.trimEnd();
+  const afterContent = (prefix && !isEmptyListItem) ? prefix + after.trimStart() : after.trimStart();
+  const newCtNew = await encryptBlock(ctx.boardId, ctx.noteId, afterContent);
+  const splitSiblings = ctx.blocks.filter(b => b.parent_block_id === block.parent_block_id);
+  const splitPosition = positionAfter(splitSiblings, block);
+  // Propagate list-continuing types; headings and other types revert to "text".
+  const splitType = CONTINUING_TYPES.has(block.block_type) ? block.block_type : "text";
+  const created = await api.createBlock(ctx.noteId, {
+    parent_id: block.parent_block_id,
+    position: splitPosition,
+    block_type: splitType,
+    content_b64: newCtNew,
+  });
+
+  ctx.undoStack.push({
+    label: "split block",
+    undo: async () => {
+      try { await api.deleteBlock(created.id); } catch {}
+      try { await api.patchBlock(block.id, { content_b64: oldCt }); } catch {}
+      void oldPlaintext;
+      await ctx.refresh();
+    },
+    redo: async () => {
+      try { await api.patchBlock(block.id, { content_b64: newCtOld }); } catch {}
+      const again = await api.createBlock(ctx.noteId, {
+        parent_id: block.parent_block_id,
+        position: splitPosition,
+        block_type: splitType,
+        content_b64: newCtNew,  // already contains the list prefix if any
+      });
+      created.id = again.id;
+      await ctx.refresh();
+    },
+  });
+
+  await ctx.refresh();
+  ctx.setActive(created.id);
 }
 
 export async function indent(ctx: KeymapCtx) {
@@ -117,6 +198,18 @@ export async function persistEdit(
   const oldType = block.block_type;
   const newType = block_type ?? oldType;
   await api.patchBlock(block.id, { content_b64: newCt, block_type: newType });
+
+  // Auto-extract links from new plaintext and replace the edge set
+  try {
+    const links = extractLinks(plaintext, titleSnapshot());
+    await api.putBlockLinks(block.id, links);
+  } catch (e) { console.warn("link extraction failed", e); }
+
+  // Best-effort embedding (403 if disabled, ignored)
+  if (plaintext.trim().length >= 30) {
+    api.upsertEmbedding(block.id, plaintext).catch(() => {});
+  }
+
   ctx.undoStack.push({
     label: "edit",
     undo: async () => {
