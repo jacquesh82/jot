@@ -1,4 +1,5 @@
 pub mod account_delete;
+pub mod mcp;
 pub mod add;
 pub mod backlinks;
 pub mod block;
