@@ -5,8 +5,8 @@ members = [
     "server/detect",
     "server/storage",
     "server/api",
-    "crates/cli",
-    "crates/mobile-ffi",
+    "clients/jot-cli",
+    "clients/mobile-ffi",
 ]
 
 [workspace.package]
