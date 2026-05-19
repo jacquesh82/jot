@@ -27,6 +27,7 @@ pub mod register;
 pub mod shares;
 pub mod suggestions;
 pub mod tags;
+pub mod mcp;
 
 pub use error::{ApiErrorCode, ApiErrorResponse};
 pub use version::PROTOCOL_VERSION;
