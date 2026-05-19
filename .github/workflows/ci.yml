@@ -23,3 +23,7 @@ jobs:
         run: cargo clippy --workspace -- -D warnings
       - name: test
         run: cargo test --workspace
+      - name: openapi.json freshness
+        run: |
+          cargo run -q -p api --bin gen-openapi > /tmp/openapi.fresh.json
+          diff openapi.json /tmp/openapi.fresh.json

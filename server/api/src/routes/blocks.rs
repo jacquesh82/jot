@@ -454,7 +454,11 @@ pub async fn delete_comment(
     auth: AuthenticatedDevice,
     Path((block_id, comment_id)): Path<(Uuid, Uuid)>,
 ) -> Result<StatusCode, ApiError> {
-    let b = state.db.get_block(block_id).await?.ok_or(ApiError::NotFound)?;
+    let b = state
+        .db
+        .get_block(block_id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
     let c = state
         .db
         .get_block_comment(comment_id)
@@ -490,7 +494,10 @@ pub async fn comment_counts(
     }
     let pairs = state.db.comment_counts_for_note(note_id).await?;
     Ok(Json(
-        pairs.into_iter().map(|(id, n)| (id.to_string(), n)).collect(),
+        pairs
+            .into_iter()
+            .map(|(id, n)| (id.to_string(), n))
+            .collect(),
     ))
 }
 
@@ -499,7 +506,11 @@ pub async fn restore_version(
     auth: AuthenticatedDevice,
     Path((block_id, version_id)): Path<(Uuid, Uuid)>,
 ) -> Result<StatusCode, ApiError> {
-    let b = state.db.get_block(block_id).await?.ok_or(ApiError::NotFound)?;
+    let b = state
+        .db
+        .get_block(block_id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
     require_block_perm(&state, &b, &auth.0.identity_id, "write").await?;
     let v = state
         .db

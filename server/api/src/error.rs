@@ -36,7 +36,8 @@ impl IntoResponse for ApiError {
             protocol_version: PROTOCOL_VERSION.to_string(),
             details: None,
         };
-        let status = StatusCode::from_u16(code.http_status()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+        let status =
+            StatusCode::from_u16(code.http_status()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
         (status, Json(body)).into_response()
     }
 }

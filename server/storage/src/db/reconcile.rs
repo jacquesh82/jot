@@ -83,15 +83,17 @@ mod tests {
             .await
             .unwrap();
         let board = Uuid::new_v4();
-        sqlx::query("INSERT INTO boards (id, identity_id, name, position, created_at) VALUES (?,?,?,?,?)")
-            .bind(board.to_string())
-            .bind(identity.to_string())
-            .bind("b")
-            .bind(0i32)
-            .bind(Utc::now().to_rfc3339())
-            .execute(&db.0)
-            .await
-            .unwrap();
+        sqlx::query(
+            "INSERT INTO boards (id, identity_id, name, position, created_at) VALUES (?,?,?,?,?)",
+        )
+        .bind(board.to_string())
+        .bind(identity.to_string())
+        .bind("b")
+        .bind(0i32)
+        .bind(Utc::now().to_rfc3339())
+        .execute(&db.0)
+        .await
+        .unwrap();
         let note = Uuid::new_v4();
         sqlx::query("INSERT INTO notes (id, note_type, content, color, board_id, position, blob_key, size, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
             .bind(note.to_string())
@@ -137,11 +139,12 @@ mod tests {
             .unwrap();
         assert_eq!(n, 1);
 
-        let row = sqlx::query("SELECT target_id, link_kind FROM block_links WHERE source_block_id = ?")
-            .bind(block.to_string())
-            .fetch_one(&db.0)
-            .await
-            .unwrap();
+        let row =
+            sqlx::query("SELECT target_id, link_kind FROM block_links WHERE source_block_id = ?")
+                .bind(block.to_string())
+                .fetch_one(&db.0)
+                .await
+                .unwrap();
         assert_eq!(row.get::<String, _>("target_id"), target_note.to_string());
         assert_eq!(row.get::<String, _>("link_kind"), "page_ref");
     }

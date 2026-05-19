@@ -3,11 +3,11 @@ use utoipa::{
     Modify, OpenApi,
 };
 
-use jot_protocol::health::HealthResponse;
 use jot_protocol::auth::{RegisterDeviceBody, RegisterDeviceResponse, RegisterIdentityBody};
 use jot_protocol::board_shares::{BoardShareResponse, ShareBoardBody, SharedBoardResponse};
 use jot_protocol::boards::{BoardResponse, CreateBoardBody, PatchBoardBody, ReorderItem};
 use jot_protocol::devices::{DeviceResponse, RenameBody};
+use jot_protocol::health::HealthResponse;
 use jot_protocol::identity::{IdentityResponse, UpdateNameBody};
 use jot_protocol::invites::{CreateInviteBody, InviteResponse};
 use jot_protocol::link::{ConfirmLinkBody, InitLinkResponse, LinkInfoResponse, LinkStatusResponse};

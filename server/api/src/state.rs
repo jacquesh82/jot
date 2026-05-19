@@ -6,15 +6,40 @@ use tokio::sync::broadcast;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "event", rename_all = "snake_case")]
 pub enum WsEvent {
-    NoteUpdated { id: String },
-    NoteDeleted { id: String },
-    BoardUpdated { id: String },
-    BlockCreated { note_id: String, block_id: String },
-    BlockUpdated { note_id: String, block_id: String },
-    BlockMoved { note_id: String, block_id: String },
-    BlockDeleted { note_id: String, block_id: String },
-    PageResolved { title: String, note_id: String },
-    EmbeddingIndexed { block_id: String, indexed: i64, total: i64 },
+    NoteUpdated {
+        id: String,
+    },
+    NoteDeleted {
+        id: String,
+    },
+    BoardUpdated {
+        id: String,
+    },
+    BlockCreated {
+        note_id: String,
+        block_id: String,
+    },
+    BlockUpdated {
+        note_id: String,
+        block_id: String,
+    },
+    BlockMoved {
+        note_id: String,
+        block_id: String,
+    },
+    BlockDeleted {
+        note_id: String,
+        block_id: String,
+    },
+    PageResolved {
+        title: String,
+        note_id: String,
+    },
+    EmbeddingIndexed {
+        block_id: String,
+        indexed: i64,
+        total: i64,
+    },
 }
 
 #[derive(Clone)]

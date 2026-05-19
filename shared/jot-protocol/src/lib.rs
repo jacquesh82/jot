@@ -11,9 +11,9 @@ pub mod version;
 // Domain modules — populated by later tasks.
 pub mod auth;
 pub mod blocks;
-pub mod boards;
 pub mod board_keys;
 pub mod board_shares;
+pub mod boards;
 pub mod devices;
 pub mod embeddings;
 pub mod health;

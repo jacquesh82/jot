@@ -75,10 +75,7 @@ impl Db {
     }
 
     /// (indexed, total_text_blocks_eligible)
-    pub async fn embedding_progress(
-        &self,
-        identity_id: Uuid,
-    ) -> Result<(i64, i64), StorageError> {
+    pub async fn embedding_progress(&self, identity_id: Uuid) -> Result<(i64, i64), StorageError> {
         let row = sqlx::query(
             "SELECT
                (SELECT COUNT(*) FROM block_embeddings be
@@ -116,15 +113,17 @@ mod tests {
             .await
             .unwrap();
         let board = Uuid::new_v4();
-        sqlx::query("INSERT INTO boards (id, identity_id, name, position, created_at) VALUES (?,?,?,?,?)")
-            .bind(board.to_string())
-            .bind(identity.to_string())
-            .bind("b")
-            .bind(0i32)
-            .bind(Utc::now().to_rfc3339())
-            .execute(&db.0)
-            .await
-            .unwrap();
+        sqlx::query(
+            "INSERT INTO boards (id, identity_id, name, position, created_at) VALUES (?,?,?,?,?)",
+        )
+        .bind(board.to_string())
+        .bind(identity.to_string())
+        .bind("b")
+        .bind(0i32)
+        .bind(Utc::now().to_rfc3339())
+        .execute(&db.0)
+        .await
+        .unwrap();
         let note = Uuid::new_v4();
         sqlx::query("INSERT INTO notes (id, note_type, content, color, board_id, position, blob_key, size, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
             .bind(note.to_string())

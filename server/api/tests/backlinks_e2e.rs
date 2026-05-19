@@ -221,18 +221,13 @@ async fn backlinks_full_lifecycle() {
     assert_eq!(body["reconciled"].as_u64().unwrap(), 0);
 
     // 8. The page appears in the titles list
-    let (status, body) = req(
-        app,
-        Method::GET,
-        "/notes/titles",
-        None,
-        Some(&token),
-    )
-    .await;
+    let (status, body) = req(app, Method::GET, "/notes/titles", None, Some(&token)).await;
     assert_eq!(status, StatusCode::OK);
     let titles = body.as_array().unwrap();
     assert!(
-        titles.iter().any(|t| t["id"].as_str() == Some(page_id.as_str())),
+        titles
+            .iter()
+            .any(|t| t["id"].as_str() == Some(page_id.as_str())),
         "page id {page_id} must appear in titles list: {body}"
     );
 }

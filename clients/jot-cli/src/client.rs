@@ -1235,9 +1235,15 @@ impl JotClient {
             .ok_or_else(|| CliError::Server("bad /notes/titles response".into()))?;
         let lc_target = title.trim().to_lowercase();
         for row in arr {
-            let Some(id) = row.get("id").and_then(|v| v.as_str()) else { continue };
-            let Some(board_id) = row.get("board_id").and_then(|v| v.as_str()) else { continue };
-            let Some(title_b64) = row.get("title_b64").and_then(|v| v.as_str()) else { continue };
+            let Some(id) = row.get("id").and_then(|v| v.as_str()) else {
+                continue;
+            };
+            let Some(board_id) = row.get("board_id").and_then(|v| v.as_str()) else {
+                continue;
+            };
+            let Some(title_b64) = row.get("title_b64").and_then(|v| v.as_str()) else {
+                continue;
+            };
             let ct = match base64::engine::general_purpose::STANDARD.decode(title_b64) {
                 Ok(b) => b,
                 Err(_) => continue,
@@ -1282,8 +1288,8 @@ impl JotClient {
             .get("board_id")
             .and_then(|v| v.as_str())
             .ok_or_else(|| CliError::Server("missing board_id in /pages response".into()))?;
-        let board_id = Uuid::parse_str(board_id_str)
-            .map_err(|_| CliError::Server("bad board id".into()))?;
+        let board_id =
+            Uuid::parse_str(board_id_str).map_err(|_| CliError::Server("bad board id".into()))?;
 
         // Step 2: encrypt title with derived DEK and PATCH /notes/:id/title.
         // (set_note_title takes plaintext and handles encryption itself.)
