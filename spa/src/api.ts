@@ -264,6 +264,15 @@ export async function getLinkStatus(linkToken: string): Promise<{ status: string
   return r.json();
 }
 
+/// Lookup d'une session par code de jumelage (4 chiffres) — pratique pour
+/// la SPA / second mobile qui n'a pas accès au token UUID complet.
+export async function getLinkByCode(code: string): Promise<{ token: string; status: string; jwt?: string; expires_at: string }> {
+  const r = await fetch(`${BASE}/link/by-code/${code}`);
+  if (r.status === 404) throw new Error("not_found");
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
 // ─── Identity ─────────────────────────────────────────────────────────────────
 
 export interface IdentityInfo { id: string; friendly_name: string; public_key_x25519?: string }

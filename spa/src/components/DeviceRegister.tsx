@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { BookOpen, RefreshCw, Link } from "lucide-react";
-import { getLinkStatus, registerPubkey } from "../api";
+import { BookOpen, RefreshCw, Link, Hash } from "lucide-react";
+import { getLinkByCode, getLinkStatus, registerPubkey } from "../api";
 import { QrCode } from "./QrCode";
 import { t } from "../i18n";
 
 const BASE = "";
 
-type Mode = "choice" | "loading" | "invite_required" | "registration_closed" | "link" | "done";
+type Mode =
+  | "choice"
+  | "loading"
+  | "invite_required"
+  | "registration_closed"
+  | "link"
+  | "join_by_code"
+  | "done";
 
 // Read invite token from URL hash: #/register?invite=<token>
 function readHashInvite(): string | null {
@@ -23,6 +30,8 @@ export function DeviceRegister() {
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [linkToken, setLinkToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [codeInput, setCodeInput] = useState("");
+  const [codeStatus, setCodeStatus] = useState<string | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -93,6 +102,54 @@ export function DeviceRegister() {
     }
   }
 
+  async function tryCode(code: string) {
+    const clean = code.replace(/\D/g, "").slice(0, 4);
+    if (clean.length !== 4) {
+      setCodeStatus("Code à 4 chiffres requis");
+      return;
+    }
+    setCodeStatus("Recherche…");
+    if (pollRef.current) clearInterval(pollRef.current);
+    const fetchOnce = async () => {
+      try {
+        const r = await getLinkByCode(clean);
+        if (r.status === "confirmed" && r.jwt) {
+          if (pollRef.current) clearInterval(pollRef.current);
+          localStorage.setItem("token", r.jwt);
+          // registerPubkey utilise crypto.subtle qui n'existe pas en HTTP
+          // hors localhost. On essaie sans bloquer le link en cas d'échec —
+          // l'utilisateur pourra retenter depuis Profil quand le serveur
+          // sera en HTTPS (le sharing nécessite la pubkey publiée).
+          try {
+            if (!window.isSecureContext || !window.crypto?.subtle) {
+              throw new Error("insecure_context");
+            }
+            await registerPubkey();
+          } catch (e) {
+            console.warn("registerPubkey skipped:", e);
+          }
+          location.hash = "#/";
+          return;
+        }
+        if (r.status === "expired") {
+          if (pollRef.current) clearInterval(pollRef.current);
+          setCodeStatus("Session expirée — régénère le code sur l'autre appareil");
+          return;
+        }
+        setCodeStatus("En attente de confirmation…");
+      } catch (e) {
+        if (pollRef.current) clearInterval(pollRef.current);
+        setCodeStatus(
+          String(e).includes("not_found")
+            ? "Aucune session active pour ce code"
+            : `Erreur : ${e}`,
+        );
+      }
+    };
+    await fetchOnce();
+    pollRef.current = setInterval(fetchOnce, 2000);
+  }
+
   const cmd = linkToken ? `jot link ${linkToken}` : "";
 
   return (
@@ -122,6 +179,12 @@ export function DeviceRegister() {
                 onClick={initLink}
               >
                 <Link size={14} /> {t("register.linkAccount")}
+              </button>
+              <button
+                style={{ justifyContent: "center", padding: "0.6rem" }}
+                onClick={() => { setCodeStatus(null); setMode("join_by_code"); }}
+              >
+                <Hash size={14} /> J'ai un code de jumelage
               </button>
             </div>
           </>
@@ -177,6 +240,73 @@ export function DeviceRegister() {
 
             <button
               onClick={() => setMode("choice")}
+              style={{ marginTop: "0.5rem", fontSize: "0.8rem" }}
+            >
+              {t("register.back")}
+            </button>
+          </>
+        )}
+
+        {mode === "join_by_code" && (
+          <>
+            <h2 style={{ marginBottom: "0.5rem" }}>Saisir le code de jumelage</h2>
+            {(!window.isSecureContext || !window.crypto?.subtle) && (
+              <div
+                style={{
+                  background: "var(--danger-bg, #fde2e2)",
+                  border: "1px solid var(--danger, #d23)",
+                  color: "var(--danger, #d23)",
+                  padding: "0.5rem 0.75rem",
+                  borderRadius: "0.5rem",
+                  fontSize: "0.78rem",
+                  marginBottom: "0.75rem",
+                  lineHeight: 1.35,
+                }}
+              >
+                ⚠ Contexte HTTP non-sécurisé : la crypto Web est désactivée
+                par le navigateur. Le link va fonctionner mais le partage E2E
+                exigera de servir le serveur en <code>HTTPS</code> ou via
+                <code> localhost</code>.
+              </div>
+            )}
+            <p style={{ fontSize: "0.85rem", color: "var(--text-muted)", marginBottom: "0.75rem" }}>
+              Tape le code à 4 chiffres affiché sur l'appareil déjà connecté.
+            </p>
+            <div style={{ display: "flex", gap: "0.4rem", marginBottom: "0.75rem" }}>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={4}
+                placeholder="0000"
+                value={codeInput}
+                onInput={(e) => {
+                  const v = (e.target as HTMLInputElement).value.replace(/\D/g, "").slice(0, 4);
+                  setCodeInput(v);
+                  if (v.length === 4) tryCode(v);
+                }}
+                onKeyDown={(e) => { if (e.key === "Enter") tryCode(codeInput); }}
+                style={{
+                  flex: 1,
+                  fontSize: "1.5rem",
+                  letterSpacing: "0.6rem",
+                  textAlign: "center",
+                  fontFamily: "monospace",
+                }}
+                autoFocus
+              />
+              <button class="btn-primary" disabled={codeInput.length !== 4} onClick={() => tryCode(codeInput)}>
+                Lier
+              </button>
+            </div>
+            {codeStatus && (
+              <p style={{ fontSize: "0.85rem", color: "var(--text-muted)", marginBottom: "0.5rem" }}>
+                <RefreshCw size={11} style={{ display: "inline", animation: "spin 2s linear infinite", marginRight: "0.3rem" }} />
+                {codeStatus}
+              </p>
+            )}
+            <button
+              onClick={() => { if (pollRef.current) clearInterval(pollRef.current); setMode("choice"); }}
               style={{ marginTop: "0.5rem", fontSize: "0.8rem" }}
             >
               {t("register.back")}
