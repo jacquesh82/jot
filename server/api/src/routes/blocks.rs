@@ -9,26 +9,9 @@ use axum::{
 use base64::Engine;
 use chrono::Utc;
 use jot_core::models::{Block, BlockType};
-use serde::{Deserialize, Serialize};
+use jot_protocol::blocks::*;
 use storage::db::shares::permission_allows;
-use utoipa::ToSchema;
 use uuid::Uuid;
-
-#[derive(Serialize, ToSchema)]
-pub struct BlockDto {
-    pub id: String,
-    pub note_id: String,
-    pub parent_block_id: Option<String>,
-    pub position: f64,
-    pub block_type: String,
-    /// Base64-encoded content bytes.
-    pub content: String,
-    /// Base64-encoded metadata bytes, if any.
-    pub metadata: Option<String>,
-    pub collapsed: bool,
-    pub created_at: String,
-    pub updated_at: String,
-}
 
 fn to_dto(b: &Block) -> BlockDto {
     let b64 = base64::engine::general_purpose::STANDARD;
@@ -44,29 +27,6 @@ fn to_dto(b: &Block) -> BlockDto {
         created_at: b.created_at.to_rfc3339(),
         updated_at: b.updated_at.to_rfc3339(),
     }
-}
-
-#[derive(Deserialize, ToSchema)]
-pub struct CreateBlockBody {
-    pub parent_id: Option<Uuid>,
-    pub position: Option<f64>,
-    pub block_type: String,
-    pub content_b64: String,
-    pub metadata_b64: Option<String>,
-}
-
-#[derive(Deserialize, ToSchema)]
-pub struct PatchBlockBody {
-    pub block_type: Option<String>,
-    pub content_b64: Option<String>,
-    pub metadata_b64: Option<String>,
-    pub collapsed: Option<bool>,
-}
-
-#[derive(Deserialize, ToSchema)]
-pub struct MoveBlockBody {
-    pub new_parent_id: Option<Uuid>,
-    pub new_position: f64,
 }
 
 fn decode_b64(s: &str) -> Result<Vec<u8>, ApiError> {
@@ -391,18 +351,6 @@ pub async fn note_backlinks(
     Ok(Json(visible))
 }
 
-#[derive(Deserialize, ToSchema)]
-pub struct PutLinksBody {
-    pub links: Vec<LinkInput>,
-}
-
-#[derive(Deserialize, ToSchema)]
-pub struct LinkInput {
-    pub target_kind: String,
-    pub target_id: String,
-    pub link_kind: String,
-}
-
 pub async fn put_block_links(
     State(state): State<AppState>,
     auth: AuthenticatedDevice,
@@ -430,16 +378,6 @@ pub async fn put_block_links(
     Ok(StatusCode::NO_CONTENT)
 }
 
-#[derive(Serialize, ToSchema)]
-pub struct VersionDto {
-    pub id: String,
-    pub block_id: String,
-    pub block_type: String,
-    pub content_b64: String,
-    pub metadata_b64: Option<String>,
-    pub created_at: String,
-}
-
 pub async fn list_versions(
     State(state): State<AppState>,
     auth: AuthenticatedDevice,
@@ -462,21 +400,6 @@ pub async fn list_versions(
             })
             .collect(),
     ))
-}
-
-#[derive(Serialize, ToSchema)]
-pub struct BlockCommentDto {
-    pub id: String,
-    pub block_id: String,
-    pub author_id: String,
-    pub content_b64: String,
-    pub created_at: String,
-    pub updated_at: String,
-}
-
-#[derive(Deserialize, ToSchema)]
-pub struct CreateCommentBody {
-    pub content_b64: String,
 }
 
 fn comment_to_dto(c: &storage::db::block_comments::BlockComment) -> BlockCommentDto {
@@ -615,20 +538,6 @@ pub async fn restore_version(
 // ---------------------------------------------------------------------------
 // Per-block permissions
 // ---------------------------------------------------------------------------
-
-#[derive(Serialize, ToSchema)]
-pub struct BlockPermissionDto {
-    pub identity_id: String,
-    pub permission: String,
-    pub created_at: String,
-}
-
-#[derive(Deserialize, ToSchema)]
-pub struct SetBlockPermissionBody {
-    pub identity_id: Uuid,
-    /// "read" | "write" | "delete"
-    pub permission: String,
-}
 
 async fn require_note_owner(
     state: &AppState,

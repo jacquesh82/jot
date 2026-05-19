@@ -5,6 +5,7 @@ edition.workspace = true
 
 [dependencies]
 jot-core = { path = "../../shared/jot-core" }
+jot-protocol = { path = "../../shared/jot-protocol" }
 storage = { path = "../storage" }
 axum = { version = "0.7", features = ["ws", "macros"] }
 tokio = { version = "1", features = ["full"] }

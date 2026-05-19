@@ -6,16 +6,16 @@ use utoipa::{
 use crate::routes::{
     auth::{RegisterDeviceBody, RegisterDeviceResponse, RegisterIdentityBody},
     board_shares::{BoardShareResponse, ShareBoardBody, SharedBoardResponse},
-    boards::{BoardResponse, CreateBoardBody, PatchBoardBody, ReorderItem},
     devices::{DeviceResponse, RenameBody},
     health::HealthResponse,
     identity::{IdentityResponse, UpdateNameBody},
     invites::{CreateInviteBody, InviteResponse},
     link::{ConfirmLinkBody, InitLinkResponse, LinkInfoResponse, LinkStatusResponse},
-    notes::{CreateNoteBody, NoteMetadata, PatchNoteBody},
     register::{RegisterBody, RegisterResponse},
     shares::{ShareBody, ShareEntry, SharedNoteEntry},
 };
+use jot_protocol::boards::{BoardResponse, CreateBoardBody, PatchBoardBody, ReorderItem};
+use jot_protocol::notes::{CreateNoteBody, NoteMetadata, PatchNoteBody};
 
 #[derive(OpenApi)]
 #[openapi(

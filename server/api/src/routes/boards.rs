@@ -8,36 +8,8 @@ use axum::{
 };
 use chrono::Utc;
 use jot_core::models::Board;
-use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
+use jot_protocol::boards::*;
 use uuid::Uuid;
-
-#[derive(Deserialize, ToSchema)]
-pub struct CreateBoardBody {
-    pub name: String,
-    pub position: Option<i32>,
-}
-
-#[derive(Deserialize, ToSchema)]
-pub struct PatchBoardBody {
-    pub name: Option<String>,
-    pub position: Option<i32>,
-}
-
-#[derive(Deserialize, ToSchema)]
-pub struct ReorderItem {
-    pub note_id: Uuid,
-    pub position: i32,
-}
-
-#[derive(Serialize, ToSchema)]
-pub struct BoardResponse {
-    pub id: String,
-    pub identity_id: String,
-    pub name: String,
-    pub position: i32,
-    pub created_at: String,
-}
 
 fn to_response(b: &Board) -> BoardResponse {
     BoardResponse {
