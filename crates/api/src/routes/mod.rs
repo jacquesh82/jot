@@ -42,6 +42,7 @@ pub fn build(state: AppState) -> Router {
         .route("/auth/register", post(auth::register_identity))
         .route("/auth/device", post(auth::register_device))
         .route("/link/init", post(link::init_link))
+        .route("/link/by-code/:code", get(link::link_by_code))
         .route("/link/:token", get(link::get_link))
         .route("/link/confirm", post(link::confirm_link))
         .route("/link/status/:token", get(link::link_status))
