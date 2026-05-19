@@ -10,9 +10,9 @@ on:
       - claude/android-app-work-*
       - mobile-*
     paths:
-      - 'mobile/**'
-      - 'crates/mobile-ffi/**'
-      - 'crates/core/**'
+      - 'clients/android/**'
+      - 'clients/mobile-ffi/**'
+      - 'shared/jot-core/**'
       - '.github/workflows/android-debug.yml'
   workflow_dispatch:
 
@@ -67,30 +67,30 @@ jobs:
       # the cross-compiled .so into jniLibs. `flutter create` only adds files
       # that don't already exist, so it won't touch our lib/ tree.
       - name: Generate android/ scaffolding
-        working-directory: mobile
+        working-directory: clients/android
         run: flutter create . --project-name jot_mobile --org dev.jot --platforms=android
 
       # ── Rust FFI shim ─────────────────────────────────────────────────────
       - name: Cross-compile jot-mobile-ffi for arm64-v8a
         run: |
-          mkdir -p mobile/android/app/src/main/jniLibs
+          mkdir -p clients/android/android/app/src/main/jniLibs
           cargo ndk -t arm64-v8a \
-            -o mobile/android/app/src/main/jniLibs \
+            -o clients/android/android/app/src/main/jniLibs \
             build -p jot-mobile-ffi --release
-          ls -lh mobile/android/app/src/main/jniLibs/arm64-v8a/
+          ls -lh clients/android/android/app/src/main/jniLibs/arm64-v8a/
 
       - name: flutter pub get
-        working-directory: mobile
+        working-directory: clients/android
         run: flutter pub get
 
       # ── APK build ─────────────────────────────────────────────────────────
       - name: flutter build apk --debug
-        working-directory: mobile
+        working-directory: clients/android
         run: flutter build apk --debug --target-platform android-arm64
 
       - name: Rename APK with short SHA
         id: rename
-        working-directory: mobile
+        working-directory: clients/android
         run: |
           sha=$(git rev-parse --short HEAD)
           src=build/app/outputs/flutter-apk/app-debug.apk
@@ -103,6 +103,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.rename.outputs.apk }}
-          path: mobile/${{ steps.rename.outputs.apk }}
+          path: clients/android/${{ steps.rename.outputs.apk }}
           if-no-files-found: error
           retention-days: 14
