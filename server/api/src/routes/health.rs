@@ -1,13 +1,6 @@
 use crate::state::AppState;
 use axum::{extract::State, http::StatusCode, Json};
-use serde::Serialize;
-use utoipa::ToSchema;
-
-#[derive(Serialize, ToSchema)]
-pub struct HealthResponse {
-    pub status: String,
-    pub schema_version: i64,
-}
+use jot_protocol::health::*;
 
 #[utoipa::path(
     get,

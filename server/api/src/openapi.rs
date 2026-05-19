@@ -3,7 +3,7 @@ use utoipa::{
     Modify, OpenApi,
 };
 
-use crate::routes::health::HealthResponse;
+use jot_protocol::health::HealthResponse;
 use jot_protocol::auth::{RegisterDeviceBody, RegisterDeviceResponse, RegisterIdentityBody};
 use jot_protocol::board_shares::{BoardShareResponse, ShareBoardBody, SharedBoardResponse};
 use jot_protocol::boards::{BoardResponse, CreateBoardBody, PatchBoardBody, ReorderItem};
