@@ -282,21 +282,6 @@ async fn migrate(
     Ok(())
 }
 
-fn print_tree(blocks: &[jot_core::models::Block]) {
-    let mut by_parent: HashMap<Option<Uuid>, Vec<&jot_core::models::Block>> = HashMap::new();
-    for b in blocks {
-        by_parent.entry(b.parent_block_id).or_default().push(b);
-    }
-    for kids in by_parent.values_mut() {
-        kids.sort_by(|a, b| {
-            a.position
-                .partial_cmp(&b.position)
-                .unwrap_or(std::cmp::Ordering::Equal)
-        });
-    }
-    walk(&by_parent, None, 0);
-}
-
 fn print_tree_filtered(blocks: &[&jot_core::models::Block]) {
     let mut by_parent: HashMap<Option<Uuid>, Vec<&jot_core::models::Block>> = HashMap::new();
     for b in blocks {

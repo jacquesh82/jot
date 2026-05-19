@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-jot-core = { path = "../core" }
+jot-core = { path = "../../shared/jot-core" }
 sqlx = { version = "0.8", features = ["sqlite", "runtime-tokio", "macros", "chrono", "uuid"] }
 aws-sdk-s3 = "1.132"
 openssl = { version = "0.10", features = ["vendored"] }

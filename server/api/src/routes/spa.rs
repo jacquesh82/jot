@@ -5,7 +5,7 @@ use axum::{
 use rust_embed::RustEmbed;
 
 #[derive(RustEmbed)]
-#[folder = "$CARGO_MANIFEST_DIR/../../spa/dist"]
+#[folder = "$CARGO_MANIFEST_DIR/../../clients/web/dist"]
 struct Assets;
 
 pub async fn spa_handler(uri: Uri) -> impl IntoResponse {
@@ -22,7 +22,7 @@ pub async fn spa_handler(uri: Uri) -> impl IntoResponse {
         }
         None => {
             let index = Assets::get("index.html")
-                .expect("spa/dist/index.html not found — run scripts/build-spa.sh");
+                .expect("clients/web/dist/index.html not found — run scripts/build-spa.sh");
             (
                 [(CONTENT_TYPE, "text/html".to_owned())],
                 index.data.into_owned(),

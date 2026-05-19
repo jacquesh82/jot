@@ -1,12 +1,12 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/core",
-    "crates/detect",
-    "crates/storage",
-    "crates/api",
-    "crates/cli",
-    "crates/mobile-ffi",
+    "shared/jot-core",
+    "server/detect",
+    "server/storage",
+    "server/api",
+    "clients/jot-cli",
+    "clients/mobile-ffi",
 ]
 
 [workspace.package]

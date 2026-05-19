@@ -206,14 +206,14 @@ cmd_deploy() {
   command -v "$ADB" >/dev/null || die "$ADB introuvable"
   local ip; ip=$(ip neigh show 2>/dev/null | awk -v m="$MAC" 'tolower($5)==m && $1 ~ /^[0-9]+\./ {print $1; exit}')
   [[ -n "$ip" ]] || die "IP de la VM inconnue"
-  ( cd "$ROOT_DIR/mobile"
+  ( cd "$ROOT_DIR/clients/android"
     log "flutter build apk --debug --target-platform android-x64"
     flutter build apk --debug --target-platform android-x64 ) || die "build raté"
 
   log "adb connect $ip:$ADB_PORT"
   "$ADB" connect "$ip:$ADB_PORT" >/dev/null
   log "adb install -r"
-  "$ADB" -s "$ip:$ADB_PORT" install -r "$ROOT_DIR/mobile/build/app/outputs/flutter-apk/app-debug.apk"
+  "$ADB" -s "$ip:$ADB_PORT" install -r "$ROOT_DIR/clients/android/build/app/outputs/flutter-apk/app-debug.apk"
   log "Lancement de l'app"
   "$ADB" -s "$ip:$ADB_PORT" shell am start -n dev.jot.jot_mobile/dev.jot.jot_mobile.MainActivity \
     -p dev.jot.jot_mobile -c android.intent.category.LAUNCHER 1

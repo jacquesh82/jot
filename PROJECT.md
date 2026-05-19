@@ -150,10 +150,10 @@ Le design est documenté dans `docs/sharing-crypto-design.md`.
 ### Priorité basse
 
 **Mobile — Android (en cours)**
-- Squelette Flutter posé sous `mobile/` : router, state (riverpod), thème,
+- Squelette Flutter posé sous `clients/android/` : router, state (riverpod), thème,
   modèles, client API complet (toutes les routes), client WebSocket,
   secure storage (Android Keystore).
-- Crate `crates/mobile-ffi` (cdylib) qui ré-expose la crypto de `jot-core`
+- Crate `clients/mobile-ffi` (cdylib) qui ré-expose la crypto de `jot-core`
   via une ABI C stable (X25519, HKDF-SHA256, AES-256-GCM, extraction de liens
   markdown). Bindings `dart:ffi` côté Flutter dans `lib/services/ffi/`.
 - Crypto Dart de secours via `package:cryptography` pour les builds sans NDK.
