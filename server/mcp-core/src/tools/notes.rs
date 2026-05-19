@@ -82,9 +82,16 @@ mod tests {
     async fn search_requires_notes_read() {
         let ops = FakeOps::default();
         let ctx = fake_ctx(&[]);
-        let err = search(&ops, &ctx, SearchArgs { query: "x".into(), limit: 10 })
-            .await
-            .unwrap_err();
+        let err = search(
+            &ops,
+            &ctx,
+            SearchArgs {
+                query: "x".into(),
+                limit: 10,
+            },
+        )
+        .await
+        .unwrap_err();
         assert!(matches!(err, McpError::MissingScope("notes:read")));
     }
 
@@ -92,9 +99,16 @@ mod tests {
     async fn search_passes_with_scope() {
         let ops = FakeOps::default();
         let ctx = fake_ctx(&["notes:read"]);
-        let hits = search(&ops, &ctx, SearchArgs { query: "x".into(), limit: 10 })
-            .await
-            .unwrap();
+        let hits = search(
+            &ops,
+            &ctx,
+            SearchArgs {
+                query: "x".into(),
+                limit: 10,
+            },
+        )
+        .await
+        .unwrap();
         assert!(hits.is_empty());
     }
 

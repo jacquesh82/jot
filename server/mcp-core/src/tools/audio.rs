@@ -41,7 +41,9 @@ mod tests {
     async fn upload_requires_audio_write() {
         let ops = FakeOps::default();
         let ctx = fake_ctx(&["audio:read"]);
-        let err = upload(&ops, &ctx, Uuid::new_v4(), vec![]).await.unwrap_err();
+        let err = upload(&ops, &ctx, Uuid::new_v4(), vec![])
+            .await
+            .unwrap_err();
         assert!(matches!(err, McpError::MissingScope("audio:write")));
     }
 }

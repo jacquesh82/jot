@@ -80,7 +80,10 @@ mod tests {
         let err = create_board(
             &ops,
             &ctx,
-            CreateBoardBody { name: "test".into(), position: None },
+            CreateBoardBody {
+                name: "test".into(),
+                position: None,
+            },
         )
         .await
         .unwrap_err();

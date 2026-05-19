@@ -12,8 +12,6 @@ pub struct AuthContext {
 
 impl AuthContext {
     pub fn has_scope(&self, scope: &str) -> bool {
-        self.scopes.contains(scope)
-            || self.scopes.contains("*")
-            || self.scopes.contains("mcp:*")
+        self.scopes.contains(scope) || self.scopes.contains("*") || self.scopes.contains("mcp:*")
     }
 }

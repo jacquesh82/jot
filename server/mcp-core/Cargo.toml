@@ -25,3 +25,7 @@ schemars = "0.8"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["full"] }
+
+[[test]]
+name = "server_smoke"
+required-features = ["test-support"]

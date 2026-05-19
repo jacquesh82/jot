@@ -1,7 +1,5 @@
 use crate::{auth::AuthContext, error::McpError, ops::JotOps, scopes};
-use rmcp::model::{
-    AnnotateAble, RawResource, ReadResourceResult, Resource, ResourceContents,
-};
+use rmcp::model::{AnnotateAble, RawResource, ReadResourceResult, Resource, ResourceContents};
 use uuid::Uuid;
 
 /// Static resource catalog served to LLM clients.
@@ -50,11 +48,11 @@ async fn read_note<O: JotOps>(
     }
     let id = parse_uuid(id_str)?;
     let note = ops.get_note(ctx, id).await?;
-    let text = serde_json::to_string_pretty(&note)
-        .unwrap_or_else(|_| "{}".into());
-    Ok(ReadResourceResult::new(vec![
-        ResourceContents::text(uri, text).with_mime_type("application/json"),
-    ]))
+    let text = serde_json::to_string_pretty(&note).unwrap_or_else(|_| "{}".into());
+    Ok(ReadResourceResult::new(vec![ResourceContents::text(
+        uri, text,
+    )
+    .with_mime_type("application/json")]))
 }
 
 async fn read_board<O: JotOps>(
@@ -68,11 +66,11 @@ async fn read_board<O: JotOps>(
     }
     let id = parse_uuid(id_str)?;
     let board = ops.get_board(ctx, id).await?;
-    let text = serde_json::to_string_pretty(&board)
-        .unwrap_or_else(|_| "{}".into());
-    Ok(ReadResourceResult::new(vec![
-        ResourceContents::text(uri, text).with_mime_type("application/json"),
-    ]))
+    let text = serde_json::to_string_pretty(&board).unwrap_or_else(|_| "{}".into());
+    Ok(ReadResourceResult::new(vec![ResourceContents::text(
+        uri, text,
+    )
+    .with_mime_type("application/json")]))
 }
 
 async fn read_search<O: JotOps>(
@@ -85,11 +83,11 @@ async fn read_search<O: JotOps>(
         return Err(McpError::MissingScope(scopes::NOTES_READ));
     }
     let hits = ops.search(ctx, query.to_string(), 20).await?;
-    let text = serde_json::to_string_pretty(&hits)
-        .unwrap_or_else(|_| "[]".into());
-    Ok(ReadResourceResult::new(vec![
-        ResourceContents::text(uri, text).with_mime_type("application/json"),
-    ]))
+    let text = serde_json::to_string_pretty(&hits).unwrap_or_else(|_| "[]".into());
+    Ok(ReadResourceResult::new(vec![ResourceContents::text(
+        uri, text,
+    )
+    .with_mime_type("application/json")]))
 }
 
 fn parse_uuid(s: &str) -> Result<Uuid, McpError> {

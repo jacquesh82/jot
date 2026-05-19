@@ -21,13 +21,13 @@ pub mod identity;
 pub mod invites;
 pub mod journal;
 pub mod link;
+pub mod mcp;
 pub mod notes;
 pub mod pages;
 pub mod register;
 pub mod shares;
 pub mod suggestions;
 pub mod tags;
-pub mod mcp;
 
 pub use error::{ApiErrorCode, ApiErrorResponse};
 pub use version::PROTOCOL_VERSION;

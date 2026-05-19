@@ -58,11 +58,7 @@ pub async fn move_block<O: JotOps>(
     ops.move_block(ctx, id, body).await
 }
 
-pub async fn delete_block<O: JotOps>(
-    ops: &O,
-    ctx: &AuthContext,
-    id: Uuid,
-) -> Result<(), McpError> {
+pub async fn delete_block<O: JotOps>(ops: &O, ctx: &AuthContext, id: Uuid) -> Result<(), McpError> {
     if !ctx.has_scope(scopes::NOTES_WRITE) {
         return Err(McpError::MissingScope(scopes::NOTES_WRITE));
     }

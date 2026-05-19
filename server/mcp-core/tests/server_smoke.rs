@@ -19,6 +19,12 @@ async fn get_info_returns_jot_server_name() {
 async fn capabilities_include_tools_and_resources() {
     let server = McpServer::new(Arc::new(FakeOps::default()), || fake_ctx(&["mcp:*"]));
     let info = server.get_info();
-    assert!(info.capabilities.tools.is_some(), "tools capability must be enabled");
-    assert!(info.capabilities.resources.is_some(), "resources capability must be enabled");
+    assert!(
+        info.capabilities.tools.is_some(),
+        "tools capability must be enabled"
+    );
+    assert!(
+        info.capabilities.resources.is_some(),
+        "resources capability must be enabled"
+    );
 }

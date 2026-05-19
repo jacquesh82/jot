@@ -39,7 +39,9 @@ mod tests {
     async fn list_recent_requires_journal_read() {
         let ops = FakeOps::default();
         let ctx = fake_ctx(&[]);
-        let err = list_recent(&ops, &ctx, chrono::Utc::now()).await.unwrap_err();
+        let err = list_recent(&ops, &ctx, chrono::Utc::now())
+            .await
+            .unwrap_err();
         assert!(matches!(err, McpError::MissingScope("journal:read")));
     }
 }

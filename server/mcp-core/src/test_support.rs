@@ -16,7 +16,10 @@ pub fn fake_ctx(scopes: &[&str]) -> AuthContext {
     AuthContext {
         identity_id: Uuid::new_v4(),
         device_id: Uuid::new_v4(),
-        scopes: scopes.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>(),
+        scopes: scopes
+            .iter()
+            .map(|s| s.to_string())
+            .collect::<BTreeSet<_>>(),
     }
 }
 
@@ -25,35 +28,68 @@ pub struct FakeOps;
 
 #[async_trait]
 impl JotOps for FakeOps {
-    async fn list_notes(&self, _: &AuthContext, _: NotesQuery) -> Result<Vec<NoteMetadata>, McpError> {
+    async fn list_notes(
+        &self,
+        _: &AuthContext,
+        _: NotesQuery,
+    ) -> Result<Vec<NoteMetadata>, McpError> {
         Ok(vec![])
     }
     async fn get_note(&self, _: &AuthContext, _: Uuid) -> Result<NoteMetadata, McpError> {
         Err(McpError::NotFound("note".into()))
     }
-    async fn create_note(&self, _: &AuthContext, _: CreateNoteBody) -> Result<NoteMetadata, McpError> {
+    async fn create_note(
+        &self,
+        _: &AuthContext,
+        _: CreateNoteBody,
+    ) -> Result<NoteMetadata, McpError> {
         Ok(NoteMetadata::default())
     }
-    async fn patch_note(&self, _: &AuthContext, _: Uuid, _: PatchNoteBody) -> Result<NoteMetadata, McpError> {
+    async fn patch_note(
+        &self,
+        _: &AuthContext,
+        _: Uuid,
+        _: PatchNoteBody,
+    ) -> Result<NoteMetadata, McpError> {
         Ok(NoteMetadata::default())
     }
     async fn delete_note(&self, _: &AuthContext, _: Uuid) -> Result<(), McpError> {
         Ok(())
     }
-    async fn search(&self, _: &AuthContext, _: String, _: usize) -> Result<Vec<SuggestionHit>, McpError> {
+    async fn search(
+        &self,
+        _: &AuthContext,
+        _: String,
+        _: usize,
+    ) -> Result<Vec<SuggestionHit>, McpError> {
         Ok(vec![])
     }
 
     async fn list_blocks(&self, _: &AuthContext, _: Uuid) -> Result<Vec<BlockDto>, McpError> {
         Ok(vec![])
     }
-    async fn create_block(&self, _: &AuthContext, _: Uuid, _: CreateBlockBody) -> Result<BlockDto, McpError> {
+    async fn create_block(
+        &self,
+        _: &AuthContext,
+        _: Uuid,
+        _: CreateBlockBody,
+    ) -> Result<BlockDto, McpError> {
         Ok(BlockDto::default())
     }
-    async fn patch_block(&self, _: &AuthContext, _: Uuid, _: PatchBlockBody) -> Result<BlockDto, McpError> {
+    async fn patch_block(
+        &self,
+        _: &AuthContext,
+        _: Uuid,
+        _: PatchBlockBody,
+    ) -> Result<BlockDto, McpError> {
         Ok(BlockDto::default())
     }
-    async fn move_block(&self, _: &AuthContext, _: Uuid, _: MoveBlockBody) -> Result<BlockDto, McpError> {
+    async fn move_block(
+        &self,
+        _: &AuthContext,
+        _: Uuid,
+        _: MoveBlockBody,
+    ) -> Result<BlockDto, McpError> {
         Ok(BlockDto::default())
     }
     async fn delete_block(&self, _: &AuthContext, _: Uuid) -> Result<(), McpError> {
@@ -66,10 +102,19 @@ impl JotOps for FakeOps {
     async fn get_board(&self, _: &AuthContext, _: Uuid) -> Result<BoardResponse, McpError> {
         Err(McpError::NotFound("board".into()))
     }
-    async fn create_board(&self, _: &AuthContext, _: CreateBoardBody) -> Result<BoardResponse, McpError> {
+    async fn create_board(
+        &self,
+        _: &AuthContext,
+        _: CreateBoardBody,
+    ) -> Result<BoardResponse, McpError> {
         Ok(BoardResponse::default())
     }
-    async fn patch_board(&self, _: &AuthContext, _: Uuid, _: PatchBoardBody) -> Result<BoardResponse, McpError> {
+    async fn patch_board(
+        &self,
+        _: &AuthContext,
+        _: Uuid,
+        _: PatchBoardBody,
+    ) -> Result<BoardResponse, McpError> {
         Ok(BoardResponse::default())
     }
     async fn delete_board(&self, _: &AuthContext, _: Uuid) -> Result<(), McpError> {
@@ -79,7 +124,11 @@ impl JotOps for FakeOps {
     async fn open_today_journal(&self, _: &AuthContext) -> Result<JournalNoteResponse, McpError> {
         Ok(JournalNoteResponse::default())
     }
-    async fn list_journal(&self, _: &AuthContext, _: chrono::DateTime<chrono::Utc>) -> Result<Vec<JournalNoteResponse>, McpError> {
+    async fn list_journal(
+        &self,
+        _: &AuthContext,
+        _: chrono::DateTime<chrono::Utc>,
+    ) -> Result<Vec<JournalNoteResponse>, McpError> {
         Ok(vec![])
     }
 
@@ -93,7 +142,11 @@ impl JotOps for FakeOps {
     async fn link_init(&self, _: &AuthContext) -> Result<InitLinkResponse, McpError> {
         Ok(InitLinkResponse::default())
     }
-    async fn link_status(&self, _: &AuthContext, _: String) -> Result<LinkStatusResponse, McpError> {
+    async fn link_status(
+        &self,
+        _: &AuthContext,
+        _: String,
+    ) -> Result<LinkStatusResponse, McpError> {
         Ok(LinkStatusResponse::default())
     }
     async fn link_info(&self, _: &AuthContext, _: String) -> Result<LinkInfoResponse, McpError> {

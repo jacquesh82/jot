@@ -24,12 +24,18 @@ pub struct McpServer<O: JotOps> {
 
 impl<O: JotOps> McpServer<O> {
     pub fn new(ops: Arc<O>, auth: impl Fn() -> AuthContext + Send + Sync + 'static) -> Self {
-        Self { ops, auth: Arc::new(auth) }
+        Self {
+            ops,
+            auth: Arc::new(auth),
+        }
     }
 
     fn build_tools() -> Vec<Tool> {
         vec![
-            tool::<SearchArgs>("jot.search", "Search jot notes by keyword or semantic query."),
+            tool::<SearchArgs>(
+                "jot.search",
+                "Search jot notes by keyword or semantic query.",
+            ),
             tool::<GetNoteArgs>("jot.get_note", "Retrieve a single note by UUID."),
             tool::<DeleteNoteArgs>("jot.delete_note", "Delete a note by UUID."),
             tool::<ListBlocksArgs>("jot.list_blocks", "List all blocks in a note."),
@@ -88,15 +94,18 @@ impl<O: JotOps> McpServer<O> {
         let result: Result<Value, crate::error::McpError> = match name {
             "jot.search" => {
                 let a: SearchArgs = deser(args_value)?;
-                self.ops.search(&ctx, a.query, a.limit).await.and_then(|v| ok_json(v))
+                self.ops
+                    .search(&ctx, a.query, a.limit)
+                    .await
+                    .and_then(ok_json)
             }
             "jot.list_notes" => {
                 let q: NotesQuery = deser(args_value)?;
-                self.ops.list_notes(&ctx, q).await.and_then(|v| ok_json(v))
+                self.ops.list_notes(&ctx, q).await.and_then(ok_json)
             }
             "jot.get_note" => {
                 let a: GetNoteArgs = deser(args_value)?;
-                self.ops.get_note(&ctx, a.id).await.and_then(|v| ok_json(v))
+                self.ops.get_note(&ctx, a.id).await.and_then(ok_json)
             }
             "jot.delete_note" => {
                 let a: DeleteNoteArgs = deser(args_value)?;
@@ -104,54 +113,62 @@ impl<O: JotOps> McpServer<O> {
             }
             "jot.list_blocks" => {
                 let a: ListBlocksArgs = deser(args_value)?;
-                self.ops.list_blocks(&ctx, a.note_id).await.and_then(|v| ok_json(v))
+                self.ops
+                    .list_blocks(&ctx, a.note_id)
+                    .await
+                    .and_then(ok_json)
             }
             "jot.append_block" => {
                 let a: AppendBlockArgs = deser(args_value)?;
-                tools::blocks::append_block(&*self.ops, &ctx, a).await.and_then(|v| ok_json(v))
+                tools::blocks::append_block(&*self.ops, &ctx, a)
+                    .await
+                    .and_then(ok_json)
             }
-            "jot.list_boards" => {
-                self.ops.list_boards(&ctx).await.and_then(|v| ok_json(v))
-            }
+            "jot.list_boards" => self.ops.list_boards(&ctx).await.and_then(ok_json),
             "jot.get_board" => {
                 let a: GetBoardArgs = deser(args_value)?;
-                self.ops.get_board(&ctx, a.id).await.and_then(|v| ok_json(v))
+                self.ops.get_board(&ctx, a.id).await.and_then(ok_json)
             }
             "jot.delete_board" => {
                 let a: DeleteBoardArgs = deser(args_value)?;
                 self.ops.delete_board(&ctx, a.id).await.map(|_| Value::Null)
             }
-            "jot.open_today_journal" => {
-                self.ops.open_today_journal(&ctx).await.and_then(|v| ok_json(v))
-            }
-            "jot.list_journal" => {
-                self.ops.list_journal(&ctx, chrono::Utc::now()).await.and_then(|v| ok_json(v))
-            }
+            "jot.open_today_journal" => self.ops.open_today_journal(&ctx).await.and_then(ok_json),
+            "jot.list_journal" => self
+                .ops
+                .list_journal(&ctx, chrono::Utc::now())
+                .await
+                .and_then(ok_json),
             "jot.download_audio" => {
                 let a: DownloadAudioArgs = deser(args_value)?;
-                self.ops.download_blob(&ctx, a.note_id).await.and_then(|v| ok_json(v))
+                self.ops
+                    .download_blob(&ctx, a.note_id)
+                    .await
+                    .and_then(ok_json)
             }
             "jot.upload_audio" => {
                 let a: UploadAudioArgs = deser(args_value)?;
                 match base64_decode(&a.bytes_b64) {
-                    Ok(bytes) => self.ops.upload_blob(&ctx, a.note_id, bytes).await.map(|_| Value::Null),
+                    Ok(bytes) => self
+                        .ops
+                        .upload_blob(&ctx, a.note_id, bytes)
+                        .await
+                        .map(|_| Value::Null),
                     Err(e) => Err(crate::error::McpError::InvalidArgument(e)),
                 }
             }
-            "jot.link_init" => {
-                self.ops.link_init(&ctx).await.and_then(|v| ok_json(v))
-            }
+            "jot.link_init" => self.ops.link_init(&ctx).await.and_then(ok_json),
             "jot.link_status" => {
                 let a: LinkStatusArgs = deser(args_value)?;
-                self.ops.link_status(&ctx, a.code).await.and_then(|v| ok_json(v))
+                self.ops.link_status(&ctx, a.code).await.and_then(ok_json)
             }
             "jot.link_info" => {
                 let a: LinkInfoArgs = deser(args_value)?;
-                self.ops.link_info(&ctx, a.code).await.and_then(|v| ok_json(v))
+                self.ops.link_info(&ctx, a.code).await.and_then(ok_json)
             }
             "jot.get_dek" => {
                 let a: GetDekArgs = deser(args_value)?;
-                self.ops.get_dek(&ctx, a.note_id).await.and_then(|v| ok_json(v))
+                self.ops.get_dek(&ctx, a.note_id).await.and_then(ok_json)
             }
             _ => {
                 return Err(ErrorData::invalid_params(
@@ -233,7 +250,10 @@ fn json_object_schema() -> Arc<serde_json::Map<String, Value>> {
 
 impl<O: JotOps> ServerHandler for McpServer<O> {
     fn get_info(&self) -> ServerInfo {
-        let caps = ServerCapabilities::builder().enable_tools().enable_resources().build();
+        let caps = ServerCapabilities::builder()
+            .enable_tools()
+            .enable_resources()
+            .build();
         ServerInfo::new(caps)
             .with_server_info(Implementation::new(
                 "jot".to_string(),
@@ -268,7 +288,9 @@ impl<O: JotOps> ServerHandler for McpServer<O> {
         _request: Option<PaginatedRequestParams>,
         _context: RequestContext<RoleServer>,
     ) -> Result<ListResourcesResult, ErrorData> {
-        Ok(ListResourcesResult::with_all_items(crate::resources::catalog()))
+        Ok(ListResourcesResult::with_all_items(
+            crate::resources::catalog(),
+        ))
     }
 
     async fn read_resource(
