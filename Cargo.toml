@@ -2,9 +2,9 @@
 resolver = "2"
 members = [
     "shared/jot-core",
-    "crates/detect",
-    "crates/storage",
-    "crates/api",
+    "server/detect",
+    "server/storage",
+    "server/api",
     "crates/cli",
     "crates/mobile-ffi",
 ]
