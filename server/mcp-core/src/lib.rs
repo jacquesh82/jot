@@ -17,3 +17,5 @@ pub mod test_support;
 
 pub use auth::AuthContext;
 pub use error::McpError;
+pub use ops::JotOps;
+pub use server::McpServer;
