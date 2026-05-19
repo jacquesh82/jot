@@ -4,22 +4,8 @@ use crate::ApiError;
 use axum::{extract::State, Json};
 use chrono::Utc;
 use jot_core::models::{Board, Device};
-use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
+use jot_protocol::register::*;
 use uuid::Uuid;
-
-#[derive(Deserialize, ToSchema)]
-pub struct RegisterBody {
-    /// Invite token (required unless server runs with --open-registration)
-    pub invite_token: Option<String>,
-}
-
-#[derive(Serialize, ToSchema)]
-pub struct RegisterResponse {
-    pub jwt: String,
-    pub identity_id: String,
-    pub device_id: String,
-}
 
 #[utoipa::path(
     post,

@@ -4,18 +4,18 @@ use utoipa::{
 };
 
 use crate::routes::{
-    auth::{RegisterDeviceBody, RegisterDeviceResponse, RegisterIdentityBody},
     board_shares::{BoardShareResponse, ShareBoardBody, SharedBoardResponse},
-    devices::{DeviceResponse, RenameBody},
     health::HealthResponse,
-    identity::{IdentityResponse, UpdateNameBody},
     invites::{CreateInviteBody, InviteResponse},
-    link::{ConfirmLinkBody, InitLinkResponse, LinkInfoResponse, LinkStatusResponse},
-    register::{RegisterBody, RegisterResponse},
     shares::{ShareBody, ShareEntry, SharedNoteEntry},
 };
+use jot_protocol::auth::{RegisterDeviceBody, RegisterDeviceResponse, RegisterIdentityBody};
 use jot_protocol::boards::{BoardResponse, CreateBoardBody, PatchBoardBody, ReorderItem};
+use jot_protocol::devices::{DeviceResponse, RenameBody};
+use jot_protocol::identity::{IdentityResponse, UpdateNameBody};
+use jot_protocol::link::{ConfirmLinkBody, InitLinkResponse, LinkInfoResponse, LinkStatusResponse};
 use jot_protocol::notes::{CreateNoteBody, NoteMetadata, PatchNoteBody};
+use jot_protocol::register::{RegisterBody, RegisterResponse};
 
 #[derive(OpenApi)]
 #[openapi(
