@@ -1,0 +1,1 @@
+//! \`invites\` domain wire types.

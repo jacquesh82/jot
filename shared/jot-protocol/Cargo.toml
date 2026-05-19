@@ -1,0 +1,19 @@
+[package]
+name = "jot-protocol"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "jot_protocol"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+utoipa = "4"
+thiserror = "1"
+
+[[bin]]
+name = "gen-openapi"
+path = "src/bin/gen_openapi.rs"

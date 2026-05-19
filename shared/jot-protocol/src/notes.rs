@@ -1,0 +1,1 @@
+//! \`notes\` domain wire types.

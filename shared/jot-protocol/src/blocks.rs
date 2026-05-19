@@ -1,0 +1,1 @@
+//! \`blocks\` domain wire types.

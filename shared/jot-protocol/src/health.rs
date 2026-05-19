@@ -1,0 +1,1 @@
+//! \`health\` domain wire types.

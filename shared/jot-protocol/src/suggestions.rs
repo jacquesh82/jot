@@ -1,0 +1,1 @@
+//! \`suggestions\` domain wire types.

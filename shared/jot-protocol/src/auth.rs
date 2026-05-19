@@ -1,0 +1,1 @@
+//! \`auth\` domain wire types.

@@ -1,0 +1,1 @@
+//! \`journal\` domain wire types.

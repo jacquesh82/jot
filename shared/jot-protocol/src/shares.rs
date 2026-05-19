@@ -1,0 +1,1 @@
+//! \`shares\` domain wire types.
