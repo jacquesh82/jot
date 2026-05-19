@@ -5,15 +5,8 @@ use axum::{
     extract::{Path, State},
     Json,
 };
-use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
+use jot_protocol::tags::*;
 use uuid::Uuid;
-
-#[derive(Serialize, ToSchema)]
-pub struct TagDto {
-    pub name: String,
-    pub color: Option<String>,
-}
 
 pub async fn list_tags(
     State(state): State<AppState>,
@@ -30,11 +23,6 @@ pub async fn list_tags(
             })
             .collect(),
     ))
-}
-
-#[derive(Deserialize, ToSchema)]
-pub struct PutTagBody {
-    pub color: Option<String>,
 }
 
 pub async fn put_tag(

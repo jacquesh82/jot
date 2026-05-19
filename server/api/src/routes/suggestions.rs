@@ -5,25 +5,9 @@ use axum::{
     extract::{Query, State},
     Json,
 };
-use serde::{Deserialize, Serialize};
+use jot_protocol::suggestions::*;
 use storage::db::shares::permission_allows;
-use utoipa::ToSchema;
 use uuid::Uuid;
-
-#[derive(Deserialize)]
-pub struct RelatedQuery {
-    pub note_id: Option<Uuid>,
-    pub tag: Option<String>,
-    pub top_k: Option<usize>,
-}
-
-#[derive(Serialize, ToSchema)]
-pub struct SuggestionHit {
-    pub block_id: String,
-    pub source_note_id: String,
-    pub score: f32,
-    pub snippet_b64: String,
-}
 
 pub async fn related(
     State(state): State<AppState>,

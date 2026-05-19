@@ -4,22 +4,8 @@ use crate::ApiError;
 use axum::{extract::State, http::StatusCode, Json};
 use chrono::Utc;
 use jot_core::models::{Note, NoteType};
-use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
+use jot_protocol::journal::*;
 use uuid::Uuid;
-
-#[derive(Deserialize, ToSchema)]
-pub struct OpenJournalBody {
-    pub date: String, // YYYY-MM-DD
-}
-
-#[derive(Serialize, ToSchema)]
-pub struct JournalNoteResponse {
-    pub note_id: String,
-    pub board_id: String,
-    pub journal_date: String,
-    pub created: bool,
-}
 
 pub async fn open_journal(
     State(state): State<AppState>,
