@@ -82,7 +82,11 @@ impl HttpOps {
 impl JotOps for HttpOps {
     // ── Notes ────────────────────────────────────────────────────────────────
 
-    async fn list_notes(&self, _: &AuthContext, q: NotesQuery) -> Result<Vec<NoteMetadata>, McpError> {
+    async fn list_notes(
+        &self,
+        _: &AuthContext,
+        q: NotesQuery,
+    ) -> Result<Vec<NoteMetadata>, McpError> {
         let resp = self
             .client
             .get(self.url("/notes"))

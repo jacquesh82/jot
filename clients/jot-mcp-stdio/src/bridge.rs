@@ -8,7 +8,10 @@ use uuid::Uuid;
 pub async fn run(cli_server: Option<String>) -> Result<()> {
     let cfg = crate::config::Config::load(cli_server)?;
     let token = cfg.load_token()?;
-    let ops = Arc::new(crate::http_ops::HttpOps::new(cfg.server_url.clone(), token.clone())?);
+    let ops = Arc::new(crate::http_ops::HttpOps::new(
+        cfg.server_url.clone(),
+        token.clone(),
+    )?);
 
     let auth = parse_auth(&token)?;
     let server = McpServer::new(ops, move || auth.clone());
@@ -36,10 +39,7 @@ fn parse_auth(token: &str) -> Result<AuthContext> {
     let token_data = insecure_decode::<Claims>(token)?;
     let c = token_data.claims;
 
-    let device_id = c
-        .sub
-        .parse::<Uuid>()
-        .unwrap_or_else(|_| Uuid::nil());
+    let device_id = c.sub.parse::<Uuid>().unwrap_or_else(|_| Uuid::nil());
     let identity_id = c
         .identity_id
         .parse::<Uuid>()

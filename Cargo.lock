@@ -1004,6 +1004,7 @@ dependencies = [
  "tokio",
  "toml",
  "uuid",
+ "which",
  "x25519-dalek",
 ]
 

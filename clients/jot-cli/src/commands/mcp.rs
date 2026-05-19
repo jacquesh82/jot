@@ -21,8 +21,7 @@ pub fn run(target: Target, server: Option<String>) -> Result<()> {
     });
     let config_path = config_path_for(target)?;
     let mut cfg: Value = if config_path.exists() {
-        serde_json::from_str(&fs::read_to_string(&config_path)?)
-            .unwrap_or_else(|_| json!({}))
+        serde_json::from_str(&fs::read_to_string(&config_path)?).unwrap_or_else(|_| json!({}))
     } else {
         json!({})
     };

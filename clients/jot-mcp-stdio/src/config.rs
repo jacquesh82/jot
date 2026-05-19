@@ -10,17 +10,9 @@ use anyhow::{Context, Result};
 use serde::Deserialize;
 use std::path::PathBuf;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Default)]
 pub struct Config {
     pub server_url: String,
-}
-
-impl Default for Config {
-    fn default() -> Self {
-        Self {
-            server_url: String::new(),
-        }
-    }
 }
 
 impl Config {
@@ -29,8 +21,7 @@ impl Config {
         let mut cfg: Config = if path.exists() {
             let raw = std::fs::read_to_string(&path)
                 .with_context(|| format!("read {}", path.display()))?;
-            toml::from_str(&raw)
-                .with_context(|| format!("parse {}", path.display()))?
+            toml::from_str(&raw).with_context(|| format!("parse {}", path.display()))?
         } else {
             Config::default()
         };
@@ -55,12 +46,7 @@ impl Config {
     pub fn load_token(&self) -> Result<String> {
         let path = token_path();
         std::fs::read_to_string(&path)
-            .with_context(|| {
-                format!(
-                    "no token at {}: run `jot login` first",
-                    path.display()
-                )
-            })
+            .with_context(|| format!("no token at {}: run `jot login` first", path.display()))
             .map(|s| s.trim().to_owned())
     }
 }
