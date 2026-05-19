@@ -3,19 +3,17 @@ use utoipa::{
     Modify, OpenApi,
 };
 
-use crate::routes::{
-    board_shares::{BoardShareResponse, ShareBoardBody, SharedBoardResponse},
-    health::HealthResponse,
-    invites::{CreateInviteBody, InviteResponse},
-    shares::{ShareBody, ShareEntry, SharedNoteEntry},
-};
+use crate::routes::health::HealthResponse;
 use jot_protocol::auth::{RegisterDeviceBody, RegisterDeviceResponse, RegisterIdentityBody};
+use jot_protocol::board_shares::{BoardShareResponse, ShareBoardBody, SharedBoardResponse};
 use jot_protocol::boards::{BoardResponse, CreateBoardBody, PatchBoardBody, ReorderItem};
 use jot_protocol::devices::{DeviceResponse, RenameBody};
 use jot_protocol::identity::{IdentityResponse, UpdateNameBody};
+use jot_protocol::invites::{CreateInviteBody, InviteResponse};
 use jot_protocol::link::{ConfirmLinkBody, InitLinkResponse, LinkInfoResponse, LinkStatusResponse};
 use jot_protocol::notes::{CreateNoteBody, NoteMetadata, PatchNoteBody};
 use jot_protocol::register::{RegisterBody, RegisterResponse};
+use jot_protocol::shares::{ShareBody, ShareEntry, SharedNoteEntry};
 
 #[derive(OpenApi)]
 #[openapi(
