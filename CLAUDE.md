@@ -78,14 +78,14 @@ Every feature must be implemented consistently across all surfaces:
 - **API** — the capability must exist as a documented route.
 - **CLI** — a `jot <command>` must expose it from the terminal.
 - **SPA** — the web UI must provide equivalent access.
-- **Mobile** — the Flutter app under `mobile/` must offer the same flow.
+- **Mobile** — the Flutter app under `clients/android/` must offer the same flow.
 
 When implementing a new capability, always deliver all four before marking the task done.
 If one surface is blocked (e.g. a design decision pending), call it out explicitly rather than leaving it silently absent.
 
 ## Mobile: deploy to the emulator after every change
 
-Whenever you modify anything under `mobile/` or `crates/mobile-ffi/`, redeploy
+Whenever you modify anything under `clients/android/` or `clients/mobile-ffi/`, redeploy
 to the local Android emulator so the change is exercised end-to-end. The
 helper script handles build + install + launch:
 

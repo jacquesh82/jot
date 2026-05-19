@@ -1,18 +1,21 @@
 # CONTEXT — jot
 
 ## Current Task
-Bootstrap de l'app Android : projet Flutter `mobile/` + crate FFI Rust
-`crates/mobile-ffi`, parité visée avec la SPA.
+Phase A du repo-split (server/clients/shared) — déplacements de fichiers
+purs, aucune logique modifiée. Suivants : Phase B (jot-protocol), C1–C5
+(mcp-core, jot-server, jot-mcp-stdio, OAuth, déprécation device JWT).
 
 ## Key Decisions
-- Stack mobile : Flutter + FFI Rust (réutilise `jot-core` pour la crypto).
-- ABI C stable hand-rolled (header `mobile/rust/jot_mobile_ffi.h`), bindings
-  `dart:ffi` côté Flutter, avec un fallback Dart `package:cryptography` pour
-  les builds sans NDK.
-- État côté Dart : riverpod + go_router ; storage via flutter_secure_storage
-  (Android Keystore) ; HTTP via dio ; QR via mobile_scanner.
+- Layout finalisé : `shared/jot-core`, `server/{api,storage,detect}`,
+  `clients/{jot-cli,mobile-ffi,web,android,website}`. Workspace virtuel
+  racine unique.
+- Serveur MCP planifié : `server/mcp-core` (lib transport-agnostique) +
+  endpoint `/mcp` Streamable HTTP dans `jot-server` (Phase C2) +
+  binaire `jot-mcp` stdio bridge (Phase C3).
+- Auth migrera vers OAuth 2.1 + PKCE + DCR (Phase C4), JWT device
+  legacy supporté en parallèle puis retiré (Phase C5).
 
 ## Next Steps
-- Éditeur de blocs interactif (équivalent SPA `BlockEditor`).
-- Abonnement WebSocket dans les écrans + invalidation des providers riverpod.
-- Panneau de partage (notes & blocks) + UI export.
+- Ouvrir la PR `chore/repo-split` et la merger après CI verte.
+- Démarrer Phase B (`shared/jot-protocol` + OpenAPI).
+- Plans détaillés sous `docs/superpowers/plans/2026-05-19-phase-*.md`.
