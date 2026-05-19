@@ -83,7 +83,13 @@ impl TargetKind {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum LinkKind { PageRef, PageRefUnresolved, BlockRef, BlockEmbed, Tag }
+pub enum LinkKind {
+    PageRef,
+    PageRefUnresolved,
+    BlockRef,
+    BlockEmbed,
+    Tag,
+}
 
 impl LinkKind {
     pub fn as_str(&self) -> &'static str {
@@ -139,7 +145,13 @@ mod tests {
     }
     #[test]
     fn link_kind_round_trip() {
-        for s in ["page_ref","page_ref_unresolved","block_ref","block_embed","tag"] {
+        for s in [
+            "page_ref",
+            "page_ref_unresolved",
+            "block_ref",
+            "block_embed",
+            "tag",
+        ] {
             assert_eq!(LinkKind::from_str(s).unwrap().as_str(), s);
         }
     }

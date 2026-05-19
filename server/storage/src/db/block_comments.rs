@@ -35,19 +35,15 @@ impl Db {
         &self,
         block_id: Uuid,
     ) -> Result<Vec<BlockComment>, StorageError> {
-        let rows = sqlx::query(
-            "SELECT * FROM block_comments WHERE block_id = ? ORDER BY created_at ASC",
-        )
-        .bind(block_id.to_string())
-        .fetch_all(&self.0)
-        .await?;
+        let rows =
+            sqlx::query("SELECT * FROM block_comments WHERE block_id = ? ORDER BY created_at ASC")
+                .bind(block_id.to_string())
+                .fetch_all(&self.0)
+                .await?;
         Ok(rows.iter().map(row_to_comment).collect())
     }
 
-    pub async fn get_block_comment(
-        &self,
-        id: Uuid,
-    ) -> Result<Option<BlockComment>, StorageError> {
+    pub async fn get_block_comment(&self, id: Uuid) -> Result<Option<BlockComment>, StorageError> {
         let row = sqlx::query("SELECT * FROM block_comments WHERE id = ?")
             .bind(id.to_string())
             .fetch_optional(&self.0)
@@ -125,13 +121,17 @@ mod tests {
         let board = Uuid::new_v4();
         let note = Uuid::new_v4();
         let block = Uuid::new_v4();
-        sqlx::query("INSERT INTO boards (id, identity_id, name, position, created_at) VALUES (?,?,?,?,?)")
-            .bind(board.to_string())
-            .bind(Uuid::new_v4().to_string())
-            .bind("b")
-            .bind(0i32)
-            .bind(Utc::now().to_rfc3339())
-            .execute(&db.0).await.unwrap();
+        sqlx::query(
+            "INSERT INTO boards (id, identity_id, name, position, created_at) VALUES (?,?,?,?,?)",
+        )
+        .bind(board.to_string())
+        .bind(Uuid::new_v4().to_string())
+        .bind("b")
+        .bind(0i32)
+        .bind(Utc::now().to_rfc3339())
+        .execute(&db.0)
+        .await
+        .unwrap();
         sqlx::query("INSERT INTO notes (id, note_type, content, color, board_id, position, blob_key, size, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
             .bind(note.to_string())
             .bind("text")

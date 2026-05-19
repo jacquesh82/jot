@@ -1,0 +1,2130 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "jot API",
+    "description": "Universal encrypted note system — digital post-its. Identity is a local UUID with a friendly name; no email or password required.",
+    "license": {
+      "name": ""
+    },
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/auth/device": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "register_device",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDeviceBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Device registered, returns JWT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterDeviceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "register_identity",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterIdentityBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Identity registered (stub)"
+          }
+        }
+      }
+    },
+    "/boards": {
+      "get": {
+        "tags": [
+          "boards"
+        ],
+        "operationId": "list_boards",
+        "responses": {
+          "200": {
+            "description": "List of owned boards",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BoardResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "boards"
+        ],
+        "operationId": "create_board",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBoardBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Board created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/boards/shared": {
+      "get": {
+        "tags": [
+          "shares"
+        ],
+        "operationId": "get_boards_shared_with_me",
+        "responses": {
+          "200": {
+            "description": "Boards shared with the current identity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SharedBoardResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/boards/{id}": {
+      "delete": {
+        "tags": [
+          "boards"
+        ],
+        "operationId": "delete_board",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Board ID",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Board deleted"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "boards"
+        ],
+        "operationId": "patch_board",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Board ID",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchBoardBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Board updated"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/boards/{id}/reorder": {
+      "patch": {
+        "tags": [
+          "boards"
+        ],
+        "operationId": "reorder_board",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Board ID",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ReorderItem"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Notes reordered"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/boards/{id}/shares": {
+      "get": {
+        "tags": [
+          "shares"
+        ],
+        "operationId": "list_board_shares",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Board ID",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of share entries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BoardShareResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not the board owner"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "shares"
+        ],
+        "operationId": "share_board",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Board ID",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareBoardBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Board shared"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not the board owner"
+          },
+          "404": {
+            "description": "Target identity not found"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/boards/{id}/shares/{identity_id}": {
+      "delete": {
+        "tags": [
+          "shares"
+        ],
+        "operationId": "revoke_board_share",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Board ID",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          },
+          {
+            "name": "identity_id",
+            "in": "path",
+            "description": "Identity to revoke access from",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Share revoked"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not the board owner"
+          },
+          "404": {
+            "description": "Share not found"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/devices": {
+      "get": {
+        "tags": [
+          "devices"
+        ],
+        "operationId": "list_devices",
+        "responses": {
+          "200": {
+            "description": "List of registered devices for this identity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/devices/{id}": {
+      "delete": {
+        "tags": [
+          "devices"
+        ],
+        "operationId": "delete_device",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Device ID",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Device deleted (access revoked immediately)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/devices/{id}/rename": {
+      "post": {
+        "tags": [
+          "devices"
+        ],
+        "operationId": "rename_device",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Device ID",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Device renamed"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/export": {
+      "get": {
+        "tags": [
+          "export"
+        ],
+        "operationId": "export_data",
+        "responses": {
+          "200": {
+            "description": "Full data export as JSON (all boards and notes with content)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Identity not found"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Server is healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/identity/contacts": {
+      "get": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "get_recent_contacts",
+        "responses": {
+          "200": {
+            "description": "Recent contacts (identities shared with)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IdentityResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/identity/lookup/{name}": {
+      "get": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "lookup_by_name",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Friendly name to look up (case-insensitive)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Identity found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/identity/me": {
+      "get": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "get_me",
+        "responses": {
+          "200": {
+            "description": "Current identity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "update_me",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNameBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Identity updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Name empty, too long, or already taken"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/invites": {
+      "get": {
+        "tags": [
+          "invites"
+        ],
+        "operationId": "list_invites",
+        "responses": {
+          "200": {
+            "description": "List of invite tokens",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InviteResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "invites"
+        ],
+        "operationId": "create_invite",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInviteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Invite token created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/invites/{token}": {
+      "delete": {
+        "tags": [
+          "invites"
+        ],
+        "operationId": "revoke_invite",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "description": "Invite token to revoke",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Invite revoked"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Token not found"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/link/confirm": {
+      "post": {
+        "tags": [
+          "link"
+        ],
+        "operationId": "confirm_link",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmLinkBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Link confirmed, new device created"
+          },
+          "400": {
+            "description": "Session not pending"
+          },
+          "404": {
+            "description": "Session not found"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/link/init": {
+      "post": {
+        "tags": [
+          "link"
+        ],
+        "operationId": "init_link",
+        "responses": {
+          "201": {
+            "description": "Link session created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InitLinkResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/link/status/{token}": {
+      "get": {
+        "tags": [
+          "link"
+        ],
+        "operationId": "link_status",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "description": "Link session token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Link session status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkStatusResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Session not found"
+          }
+        }
+      }
+    },
+    "/link/{token}": {
+      "get": {
+        "tags": [
+          "link"
+        ],
+        "operationId": "get_link",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "description": "Link session token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Link session details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkInfoResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Session not found"
+          }
+        }
+      }
+    },
+    "/notes": {
+      "get": {
+        "tags": [
+          "notes"
+        ],
+        "operationId": "list_notes",
+        "parameters": [
+          {
+            "name": "board_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of notes for the board",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NoteMetadata"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No access to this board"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "notes"
+        ],
+        "operationId": "create_note",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNoteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Note created",
+            "content": {
+              "application/json": {
+                "schema": {},
+                "example": {
+                  "id": "550e8400-e29b-41d4-a716-446655440000"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/notes/shared": {
+      "get": {
+        "tags": [
+          "shares"
+        ],
+        "operationId": "get_shared_with_me",
+        "responses": {
+          "200": {
+            "description": "Notes shared with the current identity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SharedNoteEntry"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/notes/{id}": {
+      "get": {
+        "tags": [
+          "notes"
+        ],
+        "operationId": "get_note",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Note ID",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Note metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteMetadata"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Note not found"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "notes"
+        ],
+        "operationId": "delete_note",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Note ID",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Note deleted"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Note not found"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "notes"
+        ],
+        "operationId": "patch_note",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Note ID",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchNoteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Note updated"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/notes/{id}/blob": {
+      "get": {
+        "tags": [
+          "notes"
+        ],
+        "operationId": "get_blob",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Note ID",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Raw blob content (application/octet-stream)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No access to this board"
+          },
+          "404": {
+            "description": "Note not found"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "notes"
+        ],
+        "operationId": "put_blob",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Note ID",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Blob uploaded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Board is read-only"
+          },
+          "404": {
+            "description": "Note not found"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/notes/{id}/shares": {
+      "get": {
+        "tags": [
+          "shares"
+        ],
+        "operationId": "list_shares",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Note ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of share entries for this note",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShareEntry"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Note not found"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "shares"
+        ],
+        "operationId": "share_note",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Note ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Note shared"
+          },
+          "400": {
+            "description": "Invalid target or sharing with yourself"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Note or target identity not found"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/notes/{id}/shares/{identity_id}": {
+      "delete": {
+        "tags": [
+          "shares"
+        ],
+        "operationId": "delete_share",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Note ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "identity_id",
+            "in": "path",
+            "description": "Identity to revoke access from",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Share revoked"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Note not found"
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/register": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Identity and device created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invite required or invalid"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiErrorCode": {
+        "type": "string",
+        "description": "Stable error codes returned by the jot API. Clients should switch on\nthe `code` field; the `message` is for humans and may change.",
+        "enum": [
+          "unauthorized",
+          "forbidden",
+          "not_found",
+          "bad_request",
+          "conflict",
+          "validation_failed",
+          "rate_limited",
+          "internal"
+        ]
+      },
+      "ApiErrorResponse": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "protocol_version"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ApiErrorCode"
+          },
+          "details": {
+            "description": "Optional machine-readable details (validation errors, etc.).",
+            "nullable": true
+          },
+          "message": {
+            "type": "string"
+          },
+          "protocol_version": {
+            "type": "string",
+            "description": "Wire protocol version of the server that produced this error."
+          }
+        }
+      },
+      "BoardResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "identity_id",
+          "name",
+          "position",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "identity_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "BoardShareResponse": {
+        "type": "object",
+        "required": [
+          "shared_with_id",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string"
+          },
+          "shared_with_id": {
+            "type": "string"
+          },
+          "shared_with_name": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "ConfirmLinkBody": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "device_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateBoardBody": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        }
+      },
+      "CreateInviteBody": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CreateNoteBody": {
+        "type": "object",
+        "required": [
+          "note_type",
+          "board_id",
+          "blob_key",
+          "size"
+        ],
+        "properties": {
+          "blob_key": {
+            "type": "string"
+          },
+          "board_id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
+          "note_type": {
+            "type": "string",
+            "description": "\"text\" | \"voice\" | \"image\""
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "snippet": {
+            "type": "string",
+            "description": "Plaintext first-line preview (client-side excerpt, max ~80 chars)",
+            "nullable": true
+          }
+        }
+      },
+      "DeviceResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "pub_key_ed25519",
+          "last_seen"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "last_seen": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pub_key_ed25519": {
+            "type": "string"
+          }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "schema_version"
+        ],
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "IdentityResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "friendly_name"
+        ],
+        "properties": {
+          "friendly_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "public_key_x25519": {
+            "type": "string",
+            "description": "Hex-encoded X25519 public key, if registered",
+            "nullable": true
+          }
+        }
+      },
+      "InitLinkResponse": {
+        "type": "object",
+        "required": [
+          "token",
+          "code",
+          "expires_at"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "4-digit PIN code to display to the user"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "InviteResponse": {
+        "type": "object",
+        "required": [
+          "token",
+          "label",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "revoked_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "LinkInfoResponse": {
+        "type": "object",
+        "required": [
+          "token",
+          "code",
+          "status",
+          "expires_at"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "\"pending\" | \"confirmed\" | \"expired\""
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "LinkStatusResponse": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "jwt": {
+            "type": "string",
+            "description": "JWT for the new device, present only when status = \"confirmed\"",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "description": "\"pending\" | \"confirmed\" | \"expired\""
+          }
+        }
+      },
+      "NoteMetadata": {
+        "type": "object",
+        "required": [
+          "id",
+          "note_type",
+          "color",
+          "board_id",
+          "position",
+          "blob_key",
+          "size",
+          "created_at",
+          "updated_at",
+          "encrypted",
+          "schema_version"
+        ],
+        "properties": {
+          "blob_key": {
+            "type": "string"
+          },
+          "board_id": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "encrypted": {
+            "type": "boolean",
+            "description": "True when the note blob is E2E encrypted (a DEK exists for the caller)"
+          },
+          "id": {
+            "type": "string"
+          },
+          "is_journal": {
+            "type": "boolean",
+            "description": "True when this note belongs to the user's journal board."
+          },
+          "journal_date": {
+            "type": "string",
+            "description": "Date (YYYY-MM-DD) for journal entries.",
+            "nullable": true
+          },
+          "note_type": {
+            "type": "string",
+            "description": "\"text\" | \"voice\" | \"image\""
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "schema_version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Block schema version: 0 = legacy single blob, 1 = block-structured"
+          },
+          "shared": {
+            "type": "boolean",
+            "description": "Present and true when this note has been shared with at least one identity"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "snippet": {
+            "type": "string",
+            "description": "Plaintext first-line preview stored by the client at write time",
+            "nullable": true
+          },
+          "title_b64": {
+            "type": "string",
+            "description": "Encrypted note title (base64). None when no title is set.",
+            "nullable": true
+          },
+          "updated_at": {
+            "type": "string"
+          }
+        }
+      },
+      "PatchBoardBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        }
+      },
+      "PatchNoteBody": {
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "snippet": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "RegisterBody": {
+        "type": "object",
+        "properties": {
+          "invite_token": {
+            "type": "string",
+            "description": "Invite token (required unless server runs with --open-registration)",
+            "nullable": true
+          }
+        }
+      },
+      "RegisterDeviceBody": {
+        "type": "object",
+        "required": [
+          "device_id",
+          "identity_id",
+          "pub_key_x25519",
+          "pub_key_ed25519",
+          "name"
+        ],
+        "properties": {
+          "device_id": {
+            "type": "string"
+          },
+          "identity_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pub_key_ed25519": {
+            "type": "string"
+          },
+          "pub_key_x25519": {
+            "type": "string"
+          }
+        }
+      },
+      "RegisterDeviceResponse": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "RegisterIdentityBody": {
+        "type": "object",
+        "required": [
+          "uuid",
+          "pseudo",
+          "avatar"
+        ],
+        "properties": {
+          "avatar": {
+            "type": "string"
+          },
+          "pseudo": {
+            "type": "string"
+          },
+          "uuid": {
+            "type": "string"
+          }
+        }
+      },
+      "RegisterResponse": {
+        "type": "object",
+        "required": [
+          "jwt",
+          "identity_id",
+          "device_id"
+        ],
+        "properties": {
+          "device_id": {
+            "type": "string"
+          },
+          "identity_id": {
+            "type": "string"
+          },
+          "jwt": {
+            "type": "string"
+          }
+        }
+      },
+      "RenameBody": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "ReorderItem": {
+        "type": "object",
+        "required": [
+          "note_id",
+          "position"
+        ],
+        "properties": {
+          "note_id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ShareBoardBody": {
+        "type": "object",
+        "required": [
+          "target"
+        ],
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "Target identity UUID or friendly name"
+          }
+        }
+      },
+      "ShareBody": {
+        "type": "object",
+        "required": [
+          "target"
+        ],
+        "properties": {
+          "encrypted_dek_for_recipient": {
+            "type": "string",
+            "description": "Hex-encoded DEK re-encrypted for the recipient with ECDH(owner_priv, recipient_pub)→HKDF",
+            "nullable": true
+          },
+          "permission": {
+            "type": "string",
+            "description": "Permission level granted to the recipient: \"read\" | \"write\" | \"delete\" (default: \"read\")",
+            "nullable": true
+          },
+          "target": {
+            "type": "string",
+            "description": "Target identity UUID or friendly name"
+          }
+        }
+      },
+      "ShareEntry": {
+        "type": "object",
+        "required": [
+          "shared_with_id",
+          "created_at",
+          "permission"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string"
+          },
+          "permission": {
+            "type": "string",
+            "description": "Permission level: \"read\" | \"write\" | \"delete\""
+          },
+          "public_key_x25519": {
+            "type": "string",
+            "description": "Hex-encoded X25519 public key of the recipient (needed by owner for DEK rotation)",
+            "nullable": true
+          },
+          "shared_with_id": {
+            "type": "string"
+          },
+          "shared_with_name": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "SharedBoardResponse": {
+        "type": "object",
+        "required": [
+          "board_id",
+          "board_name",
+          "owner_identity_id"
+        ],
+        "properties": {
+          "board_id": {
+            "type": "string"
+          },
+          "board_name": {
+            "type": "string"
+          },
+          "owner_friendly_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "owner_identity_id": {
+            "type": "string"
+          }
+        }
+      },
+      "SharedNoteEntry": {
+        "type": "object",
+        "required": [
+          "note_id",
+          "note_type",
+          "board_id",
+          "owner_identity_id"
+        ],
+        "properties": {
+          "board_id": {
+            "type": "string"
+          },
+          "note_id": {
+            "type": "string"
+          },
+          "note_type": {
+            "type": "string"
+          },
+          "owner_friendly_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "owner_identity_id": {
+            "type": "string"
+          },
+          "snippet": {
+            "type": "string",
+            "description": "Plaintext snippet stored by the owner (may be absent for old notes)",
+            "nullable": true
+          }
+        }
+      },
+      "UpdateNameBody": {
+        "type": "object",
+        "required": [
+          "friendly_name"
+        ],
+        "properties": {
+          "friendly_name": {
+            "type": "string",
+            "description": "1–40 characters, must be unique across all identities"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearer_auth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "health",
+      "description": "Health check"
+    },
+    {
+      "name": "auth",
+      "description": "Registration and device authentication"
+    },
+    {
+      "name": "link",
+      "description": "Device linking via QR code flow"
+    },
+    {
+      "name": "identity",
+      "description": "Identity and friendly name management"
+    },
+    {
+      "name": "boards",
+      "description": "Board CRUD"
+    },
+    {
+      "name": "notes",
+      "description": "Note CRUD and blob storage"
+    },
+    {
+      "name": "shares",
+      "description": "Note and board sharing"
+    },
+    {
+      "name": "invites",
+      "description": "Invite token management"
+    },
+    {
+      "name": "devices",
+      "description": "Device management"
+    },
+    {
+      "name": "export",
+      "description": "Full data export"
+    }
+  ]
+}

@@ -120,13 +120,17 @@ mod tests {
         let board = Uuid::new_v4();
         let note_id = Uuid::new_v4();
         let now = Utc::now();
-        sqlx::query("INSERT INTO boards (id, identity_id, name, position, created_at) VALUES (?,?,?,?,?)")
-            .bind(board.to_string())
-            .bind(Uuid::new_v4().to_string())
-            .bind("b")
-            .bind(0i32)
-            .bind(now.to_rfc3339())
-            .execute(&db.0).await.unwrap();
+        sqlx::query(
+            "INSERT INTO boards (id, identity_id, name, position, created_at) VALUES (?,?,?,?,?)",
+        )
+        .bind(board.to_string())
+        .bind(Uuid::new_v4().to_string())
+        .bind("b")
+        .bind(0i32)
+        .bind(now.to_rfc3339())
+        .execute(&db.0)
+        .await
+        .unwrap();
         sqlx::query("INSERT INTO notes (id, note_type, content, color, board_id, position, blob_key, size, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
             .bind(note_id.to_string())
             .bind("text")
@@ -165,23 +169,38 @@ mod tests {
 
         assert!(!db.has_any_block_permissions(block_id).await.unwrap());
 
-        db.upsert_block_permission(block_id, alice, "read").await.unwrap();
-        db.upsert_block_permission(block_id, bob, "write").await.unwrap();
+        db.upsert_block_permission(block_id, alice, "read")
+            .await
+            .unwrap();
+        db.upsert_block_permission(block_id, bob, "write")
+            .await
+            .unwrap();
 
         let listed = db.list_block_permissions(block_id).await.unwrap();
         assert_eq!(listed.len(), 2);
 
         assert!(db.has_any_block_permissions(block_id).await.unwrap());
-        let p = db.block_permission_for(block_id, &alice.to_string()).await.unwrap();
+        let p = db
+            .block_permission_for(block_id, &alice.to_string())
+            .await
+            .unwrap();
         assert_eq!(p.as_deref(), Some("read"));
 
         // upsert overrides
-        db.upsert_block_permission(block_id, alice, "delete").await.unwrap();
-        let p = db.block_permission_for(block_id, &alice.to_string()).await.unwrap();
+        db.upsert_block_permission(block_id, alice, "delete")
+            .await
+            .unwrap();
+        let p = db
+            .block_permission_for(block_id, &alice.to_string())
+            .await
+            .unwrap();
         assert_eq!(p.as_deref(), Some("delete"));
 
         db.delete_block_permission(block_id, alice).await.unwrap();
-        let p = db.block_permission_for(block_id, &alice.to_string()).await.unwrap();
+        let p = db
+            .block_permission_for(block_id, &alice.to_string())
+            .await
+            .unwrap();
         assert!(p.is_none());
 
         // bad permission rejected

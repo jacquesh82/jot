@@ -6,23 +6,8 @@ use axum::{
     http::StatusCode,
     Json,
 };
-use serde::{Deserialize, Serialize};
+use jot_protocol::board_keys::*;
 use uuid::Uuid;
-
-#[derive(Deserialize)]
-pub struct PutBekBody {
-    /// Hex-encoded BEK encrypted for the recipient with ECDH(owner_priv, recipient_pub)→HKDF→AES-GCM
-    pub encrypted_bek: String,
-}
-
-#[derive(Serialize)]
-pub struct GetBekResponse {
-    /// Hex-encoded encrypted BEK
-    pub encrypted_bek: String,
-    /// Hex-encoded X25519 public key of the board owner (needed to derive the ECDH wrap key)
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub owner_pubkey_x25519: Option<String>,
-}
 
 /// GET /boards/:id/key — member retrieves their encrypted BEK.
 pub async fn get_board_key(

@@ -63,10 +63,7 @@ impl Db {
             .collect())
     }
 
-    pub async fn get_block_version(
-        &self,
-        id: Uuid,
-    ) -> Result<Option<BlockVersion>, StorageError> {
+    pub async fn get_block_version(&self, id: Uuid) -> Result<Option<BlockVersion>, StorageError> {
         let row = sqlx::query("SELECT * FROM block_versions WHERE id = ?")
             .bind(id.to_string())
             .fetch_optional(&self.0)
@@ -101,7 +98,9 @@ impl Db {
         .await?;
         Ok(row.map(|r| {
             let s: String = r.get("created_at");
-            DateTime::parse_from_rfc3339(&s).unwrap().with_timezone(&Utc)
+            DateTime::parse_from_rfc3339(&s)
+                .unwrap()
+                .with_timezone(&Utc)
         }))
     }
 }
@@ -115,13 +114,17 @@ mod tests {
         let board = Uuid::new_v4();
         let note = Uuid::new_v4();
         let block = Uuid::new_v4();
-        sqlx::query("INSERT INTO boards (id, identity_id, name, position, created_at) VALUES (?,?,?,?,?)")
-            .bind(board.to_string())
-            .bind(Uuid::new_v4().to_string())
-            .bind("b")
-            .bind(0i32)
-            .bind(Utc::now().to_rfc3339())
-            .execute(&db.0).await.unwrap();
+        sqlx::query(
+            "INSERT INTO boards (id, identity_id, name, position, created_at) VALUES (?,?,?,?,?)",
+        )
+        .bind(board.to_string())
+        .bind(Uuid::new_v4().to_string())
+        .bind("b")
+        .bind(0i32)
+        .bind(Utc::now().to_rfc3339())
+        .execute(&db.0)
+        .await
+        .unwrap();
         sqlx::query("INSERT INTO notes (id, note_type, content, color, board_id, position, blob_key, size, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
             .bind(note.to_string())
             .bind("text")

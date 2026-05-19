@@ -3,19 +3,18 @@ use utoipa::{
     Modify, OpenApi,
 };
 
-use crate::routes::{
-    auth::{RegisterDeviceBody, RegisterDeviceResponse, RegisterIdentityBody},
-    board_shares::{BoardShareResponse, ShareBoardBody, SharedBoardResponse},
-    boards::{BoardResponse, CreateBoardBody, PatchBoardBody, ReorderItem},
-    devices::{DeviceResponse, RenameBody},
-    health::HealthResponse,
-    identity::{IdentityResponse, UpdateNameBody},
-    invites::{CreateInviteBody, InviteResponse},
-    link::{ConfirmLinkBody, InitLinkResponse, LinkInfoResponse, LinkStatusResponse},
-    notes::{CreateNoteBody, NoteMetadata, PatchNoteBody},
-    register::{RegisterBody, RegisterResponse},
-    shares::{ShareBody, ShareEntry, SharedNoteEntry},
-};
+use jot_protocol::auth::{RegisterDeviceBody, RegisterDeviceResponse, RegisterIdentityBody};
+use jot_protocol::board_shares::{BoardShareResponse, ShareBoardBody, SharedBoardResponse};
+use jot_protocol::boards::{BoardResponse, CreateBoardBody, PatchBoardBody, ReorderItem};
+use jot_protocol::devices::{DeviceResponse, RenameBody};
+use jot_protocol::health::HealthResponse;
+use jot_protocol::identity::{IdentityResponse, UpdateNameBody};
+use jot_protocol::invites::{CreateInviteBody, InviteResponse};
+use jot_protocol::link::{ConfirmLinkBody, InitLinkResponse, LinkInfoResponse, LinkStatusResponse};
+use jot_protocol::notes::{CreateNoteBody, NoteMetadata, PatchNoteBody};
+use jot_protocol::register::{RegisterBody, RegisterResponse};
+use jot_protocol::shares::{ShareBody, ShareEntry, SharedNoteEntry};
+use jot_protocol::{ApiErrorCode, ApiErrorResponse};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -96,6 +95,8 @@ use crate::routes::{
         CreateInviteBody,
         DeviceResponse,
         RenameBody,
+        ApiErrorCode,
+        ApiErrorResponse,
     )),
     modifiers(&SecurityAddon),
     tags(

@@ -5,6 +5,7 @@ edition.workspace = true
 
 [dependencies]
 jot-core = { path = "../../shared/jot-core" }
+jot-protocol = { path = "../../shared/jot-protocol" }
 storage = { path = "../storage" }
 axum = { version = "0.7", features = ["ws", "macros"] }
 tokio = { version = "1", features = ["full"] }
@@ -35,3 +36,7 @@ tokio = { version = "1", features = ["full"] }
 tower = { version = "0.4", features = ["util"] }
 http-body-util = "0.1"
 tempfile = "3"
+[[bin]]
+name = "gen-openapi"
+path = "src/bin/gen_openapi.rs"
+

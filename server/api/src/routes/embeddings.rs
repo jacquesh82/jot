@@ -2,16 +2,9 @@ use crate::auth::middleware::AuthenticatedDevice;
 use crate::state::{AppState, WsEvent};
 use crate::ApiError;
 use axum::{extract::State, http::StatusCode, Json};
-use serde::{Deserialize, Serialize};
+use jot_protocol::embeddings::*;
 use sha2::{Digest, Sha256};
-use utoipa::ToSchema;
 use uuid::Uuid;
-
-#[derive(Deserialize, ToSchema)]
-pub struct UpsertBody {
-    pub block_id: Uuid,
-    pub plaintext: String,
-}
 
 pub async fn upsert(
     State(state): State<AppState>,
@@ -52,13 +45,6 @@ pub async fn upsert(
     Ok(StatusCode::NO_CONTENT)
 }
 
-#[derive(Serialize, ToSchema)]
-pub struct StatusResponse {
-    pub enabled: bool,
-    pub indexed: i64,
-    pub total: i64,
-}
-
 pub async fn status(
     State(state): State<AppState>,
     auth: AuthenticatedDevice,
@@ -72,11 +58,6 @@ pub async fn status(
         indexed,
         total,
     }))
-}
-
-#[derive(Deserialize, ToSchema)]
-pub struct EnableBody {
-    pub enabled: bool,
 }
 
 pub async fn set_enabled(

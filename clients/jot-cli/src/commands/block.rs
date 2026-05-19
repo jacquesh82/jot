@@ -101,7 +101,11 @@ pub async fn run(cmd: BlockCmd) -> Result<(), CliError> {
             let blocks = client.list_blocks(note).await?;
             let filtered: Vec<_> = blocks
                 .iter()
-                .filter(|b| r#type.as_deref().map_or(true, |t| b.block_type.as_str() == t))
+                .filter(|b| {
+                    r#type
+                        .as_deref()
+                        .map_or(true, |t| b.block_type.as_str() == t)
+                })
                 .collect();
             if tree {
                 print_tree_filtered(&filtered);
@@ -289,7 +293,9 @@ fn print_tree_filtered(blocks: &[&jot_core::models::Block]) {
     }
     for kids in by_parent.values_mut() {
         kids.sort_by(|a, b| {
-            a.position.partial_cmp(&b.position).unwrap_or(std::cmp::Ordering::Equal)
+            a.position
+                .partial_cmp(&b.position)
+                .unwrap_or(std::cmp::Ordering::Equal)
         });
     }
     walk(&by_parent, None, 0);

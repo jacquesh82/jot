@@ -7,17 +7,8 @@ use axum::{
     Json,
 };
 use jot_core::models::Device;
-use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
+use jot_protocol::devices::*;
 use uuid::Uuid;
-
-#[derive(Serialize, ToSchema)]
-pub struct DeviceResponse {
-    pub id: String,
-    pub name: String,
-    pub pub_key_ed25519: String,
-    pub last_seen: String,
-}
 
 fn to_response(d: &Device) -> DeviceResponse {
     DeviceResponse {
@@ -26,11 +17,6 @@ fn to_response(d: &Device) -> DeviceResponse {
         pub_key_ed25519: d.pub_key_ed25519.clone(),
         last_seen: d.last_seen.to_rfc3339(),
     }
-}
-
-#[derive(Deserialize, ToSchema)]
-pub struct RenameBody {
-    pub name: String,
 }
 
 #[utoipa::path(

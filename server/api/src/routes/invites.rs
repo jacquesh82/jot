@@ -5,23 +5,9 @@ use axum::{
     extract::{Path, State},
     Json,
 };
-use serde::{Deserialize, Serialize};
+use jot_protocol::invites::*;
 use storage::db::invites::InviteToken;
-use utoipa::ToSchema;
 use uuid::Uuid;
-
-#[derive(Deserialize, ToSchema)]
-pub struct CreateInviteBody {
-    pub label: Option<String>,
-}
-
-#[derive(Serialize, ToSchema)]
-pub struct InviteResponse {
-    pub token: String,
-    pub label: String,
-    pub created_at: String,
-    pub revoked_at: Option<String>,
-}
 
 fn to_response(t: InviteToken) -> InviteResponse {
     InviteResponse {

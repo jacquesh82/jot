@@ -59,7 +59,11 @@ pub fn extract_links(
             Some(note_id) => (note_id.clone(), LinkKind::PageRef),
             None => (title.to_lowercase(), LinkKind::PageRefUnresolved),
         };
-        out.push(ExtractedLink { target_kind: TargetKind::Note, target_id: id, link_kind: kind });
+        out.push(ExtractedLink {
+            target_kind: TargetKind::Note,
+            target_id: id,
+            link_kind: kind,
+        });
     }
     for cap in tag_re().captures_iter(markdown) {
         out.push(ExtractedLink {
