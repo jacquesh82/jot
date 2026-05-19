@@ -2644,6 +2644,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "jot-mcp-stdio"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "chrono",
+ "clap",
+ "dirs",
+ "jot-protocol",
+ "jsonwebtoken",
+ "mcp-core",
+ "reqwest",
+ "rmcp",
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
+ "tokio",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+ "uuid",
+]
+
+[[package]]
 name = "jot-mobile-ffi"
 version = "0.1.0"
 dependencies = [

@@ -3,12 +3,12 @@
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-#[derive(Deserialize, ToSchema)]
+#[derive(Serialize, Deserialize, ToSchema)]
 pub struct OpenJournalBody {
     pub date: String, // YYYY-MM-DD
 }
 
-#[derive(Debug, Serialize, ToSchema, Default)]
+#[derive(Debug, Serialize, Deserialize, ToSchema, Default)]
 pub struct JournalNoteResponse {
     pub note_id: String,
     pub board_id: String,

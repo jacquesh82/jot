@@ -4,13 +4,13 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-#[derive(Deserialize, ToSchema)]
+#[derive(Serialize, Deserialize, ToSchema)]
 pub struct CreateBoardBody {
     pub name: String,
     pub position: Option<i32>,
 }
 
-#[derive(Deserialize, ToSchema)]
+#[derive(Serialize, Deserialize, ToSchema)]
 pub struct PatchBoardBody {
     pub name: Option<String>,
     pub position: Option<i32>,
@@ -22,7 +22,7 @@ pub struct ReorderItem {
     pub position: i32,
 }
 
-#[derive(Debug, Serialize, ToSchema, Default)]
+#[derive(Debug, Serialize, Deserialize, ToSchema, Default)]
 pub struct BoardResponse {
     pub id: String,
     pub identity_id: String,

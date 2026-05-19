@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-#[derive(Debug, Serialize, ToSchema, Default)]
+#[derive(Debug, Serialize, Deserialize, ToSchema, Default)]
 pub struct BlockDto {
     pub id: String,
     pub note_id: String,
@@ -20,7 +20,7 @@ pub struct BlockDto {
     pub updated_at: String,
 }
 
-#[derive(Deserialize, ToSchema)]
+#[derive(Serialize, Deserialize, ToSchema)]
 pub struct CreateBlockBody {
     pub parent_id: Option<Uuid>,
     pub position: Option<f64>,
@@ -29,7 +29,7 @@ pub struct CreateBlockBody {
     pub metadata_b64: Option<String>,
 }
 
-#[derive(Deserialize, ToSchema)]
+#[derive(Serialize, Deserialize, ToSchema)]
 pub struct PatchBlockBody {
     pub block_type: Option<String>,
     pub content_b64: Option<String>,
@@ -37,7 +37,7 @@ pub struct PatchBlockBody {
     pub collapsed: Option<bool>,
 }
 
-#[derive(Deserialize, ToSchema)]
+#[derive(Serialize, Deserialize, ToSchema)]
 pub struct MoveBlockBody {
     pub new_parent_id: Option<Uuid>,
     pub new_position: f64,

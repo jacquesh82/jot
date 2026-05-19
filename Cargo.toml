@@ -10,6 +10,7 @@ members = [
     "server/jot-server",
     "clients/jot-cli",
     "clients/mobile-ffi",
+    "clients/jot-mcp-stdio",
 ]
 
 [workspace.package]
