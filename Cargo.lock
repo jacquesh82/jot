@@ -137,6 +137,7 @@ dependencies = [
  "hex",
  "http-body-util",
  "jot-core",
+ "jot-protocol",
  "jsonwebtoken",
  "mime_guess",
  "rand 0.8.6",
@@ -2609,6 +2610,18 @@ dependencies = [
  "thiserror 1.0.69",
  "uuid",
  "x25519-dalek",
+]
+
+[[package]]
+name = "jot-protocol"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
+ "utoipa",
+ "uuid",
 ]
 
 [[package]]
