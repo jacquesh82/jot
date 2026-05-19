@@ -43,7 +43,7 @@ class _State extends ConsumerState<OnboardingScreen> {
         inviteToken: _invite.text.trim().isEmpty ? null : _invite.text.trim(),
       );
 
-      final token = r['token'] as String?;
+      final token = (r['jwt'] ?? r['token']) as String?;
       final identityId = r['identity_id'] as String?;
       if (token == null) throw StateError('server returned no token');
 
@@ -55,7 +55,7 @@ class _State extends ConsumerState<OnboardingScreen> {
       ref.read(authStateProvider.notifier).state = AuthState.loggedIn;
       ref.invalidate(boardsProvider);
       if (!mounted) return;
-      context.go('/boards');
+      context.go('/home');
     } catch (e) {
       setState(() => _error = '$e');
     } finally {

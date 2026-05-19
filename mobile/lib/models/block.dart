@@ -1,6 +1,6 @@
 import 'dart:convert' show base64;
 
-enum BlockType { text, heading, todo, quote, code, embed, divider }
+enum BlockType { text, heading, todo, todoDone, bullet, h1, h2, h3, quote, code, embed, divider }
 
 BlockType blockTypeFromString(String s) {
   switch (s) {
@@ -8,6 +8,16 @@ BlockType blockTypeFromString(String s) {
       return BlockType.heading;
     case 'todo':
       return BlockType.todo;
+    case 'todo_done':
+      return BlockType.todoDone;
+    case 'bullet':
+      return BlockType.bullet;
+    case 'h1':
+      return BlockType.h1;
+    case 'h2':
+      return BlockType.h2;
+    case 'h3':
+      return BlockType.h3;
     case 'quote':
       return BlockType.quote;
     case 'code':
@@ -21,7 +31,14 @@ BlockType blockTypeFromString(String s) {
   }
 }
 
-String blockTypeAsString(BlockType t) => t.name;
+String blockTypeAsString(BlockType t) {
+  switch (t) {
+    case BlockType.todoDone:
+      return 'todo_done';
+    default:
+      return t.name;
+  }
+}
 
 class Block {
   final String id;
