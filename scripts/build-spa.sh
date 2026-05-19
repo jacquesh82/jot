@@ -9,6 +9,6 @@ if ! command -v bun &>/dev/null; then
   exit 1
 fi
 
-cd "$(dirname "$0")/../spa"
+cd "$(dirname "$0")/../clients/web"
 bun install --frozen-lockfile
 bun run build

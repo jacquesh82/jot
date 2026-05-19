@@ -20,7 +20,7 @@ AVD_NAME="${JOT_AVD:-jot-test}"
 DEVICE_SERIAL="${JOT_EMULATOR_SERIAL:-emulator-5554}"
 APP_ID="dev.jot.jot_mobile"
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-MOBILE_DIR="$REPO_ROOT/mobile"
+MOBILE_DIR="$REPO_ROOT/clients/android"
 EMU_LOG="/tmp/jot-emulator.log"
 SCRCPY_LOG="/tmp/jot-scrcpy.log"
 
@@ -74,7 +74,7 @@ cmd_up() {
 }
 
 cmd_deploy() {
-  [[ -d "$MOBILE_DIR" ]] || die "mobile/ not found at $MOBILE_DIR"
+  [[ -d "$MOBILE_DIR" ]] || die "clients/android/ not found at $MOBILE_DIR"
 
   # Generate android/ scaffolding if missing (it's gitignored).
   if [[ ! -d "$MOBILE_DIR/android" ]]; then

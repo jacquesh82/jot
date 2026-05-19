@@ -99,7 +99,7 @@ if ! command -v zig &>/dev/null; then
 fi
 
 # ── OpenSSL (vendored for musl/Windows cross-compilation) ─────────────────────
-# openssl-sys is built with the vendored feature in crates/storage/Cargo.toml;
+# openssl-sys is built with the vendored feature in server/storage/Cargo.toml;
 # perl is required by OpenSSL's configure script during that build.
 
 if ! command -v perl &>/dev/null; then
