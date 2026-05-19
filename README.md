@@ -8,7 +8,7 @@ jot is a universal encrypted note system — think digital post-its. Designed to
 feel like a Unix tool: simple, composable, pipeable.
 
 - No email, no password — identity is a local UUID with a friendly name
-- One binary: CLI + API server + web SPA, statically linked
+- Two binaries: `jot` (CLI client) and `jot-server` (API + MCP server)
 - Runs anywhere: Linux (musl), macOS, Windows
 - Multi-user: open registration or invite-token gating
 - Board and note sharing with per-identity access control
@@ -20,10 +20,10 @@ never has access to plaintext or key material.
 
 ```bash
 # Start the server (SQLite + local blob storage, zero dependencies)
-jot serve
+jot-server serve
 
 # Open http://localhost:3000 in your browser — register a device via QR code
-# or use the CLI directly after serve has created a token in ~/.config/jot/
+# or use the CLI directly after jot-server has bootstrapped a token
 
 # Add a note
 echo "faire les courses" | jot add
@@ -50,11 +50,12 @@ jot tui
 ## Authentication
 
 jot has no email or password. Identity is generated automatically on first
-`jot serve` — a UUID and a cryptographic key pair stored in `~/.config/jot/`.
+`jot-server serve` — a UUID and a cryptographic key pair stored in
+`~/.local/share/jot/`.
 
 **First device** — identity is created automatically when you start the server:
 ```bash
-jot serve        # generates identity, registers this device, prints token
+jot-server serve    # generates identity, registers a local device, prints token
 ```
 
 **Linking a new device** — use the web UI (Profile → "Link a new device") or:
@@ -68,7 +69,7 @@ jot link <token>
 
 ```bash
 # Open registration — anyone can create an account
-jot serve --open-registration
+jot-server serve --open-registration
 
 # Invite-only (default) — generate a token for someone
 jot invite --label "alice"
@@ -139,8 +140,8 @@ leaves the device — the server only stores ciphertext and wrapped keys.
 
 ### Key lifecycle
 
-The X25519 identity key pair is generated once on first `jot serve` and stored at
-`~/.config/jot/identity.key` (chmod 600). The public key is registered in the
+The X25519 identity key pair is generated once on first `jot-server serve` and
+stored at `~/.local/share/jot/identity.key` (chmod 600). The public key is registered in the
 database. The SPA fetches the private key over the authenticated local API
 (`GET /identity/me/privkey`) so both CLI and browser share the same pair.
 
@@ -188,7 +189,7 @@ flowchart LR
 
 ## Web SPA
 
-The SPA is served directly by `jot serve` on the same port as the API.
+The SPA is served directly by `jot-server serve` on the same port as the API.
 No separate web server needed.
 
 **Features:**
@@ -226,7 +227,8 @@ aggregations (Journal / Todo / Graph) are CLI- or SPA-only.
 
 | Command | Description |
 |---|---|
-| `jot serve [--port N] [--open-registration]` | Start the API server |
+| `jot-server serve [--bind ADDR] [--open-registration]` | Start the HTTP + MCP server |
+| `jot-server openapi` | Dump the OpenAPI spec to stdout |
 | `jot migrate` | Apply pending DB migrations without starting the server |
 | `jot tui` | Launch the interactive TUI |
 | `jot export [--out file]` | Export all your data as JSON |
