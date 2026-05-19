@@ -63,14 +63,6 @@ enum Command {
         #[arg(long, value_name = "LANG")]
         set_lang: Option<String>,
     },
-    /// Start the API server and register this device
-    Serve {
-        #[arg(long, default_value = "3000")]
-        port: u16,
-        /// Allow anyone to create an account without an invite token
-        #[arg(long)]
-        open_registration: bool,
-    },
     /// Create an invite token (anyone with the link can register)
     Invite {
         /// Optional label to identify this invite
@@ -185,6 +177,11 @@ enum Command {
 
 #[tokio::main]
 async fn main() -> Result<(), CliError> {
+    // Friendly redirect: `jot serve` was moved to `jot-server serve`.
+    if std::env::args().nth(1).as_deref() == Some("serve") {
+        eprintln!("`jot serve` was removed. Use `jot-server serve` instead.");
+        std::process::exit(2);
+    }
     let cli = Cli::parse();
     let config = config::Config::load();
     let lang = cli
@@ -204,11 +201,7 @@ async fn main() -> Result<(), CliError> {
     // create-or-link before running any command that requires auth.
     let needs_auth = !matches!(
         cli.command,
-        Command::Migrate
-            | Command::Serve { .. }
-            | Command::Link { .. }
-            | Command::LinkInit
-            | Command::LinkStatus { .. }
+        Command::Migrate | Command::Link { .. } | Command::LinkInit | Command::LinkStatus { .. }
     );
     if needs_auth && config::Config::load().token.is_none() {
         onboarding::ensure_authenticated().await?;
@@ -229,10 +222,6 @@ async fn main() -> Result<(), CliError> {
         }
         Command::Read { id } => commands::read::run(id).await,
         Command::Whoami { set_name, set_lang } => commands::whoami::run(set_name, set_lang).await,
-        Command::Serve {
-            port,
-            open_registration,
-        } => commands::serve::run(port, open_registration).await,
         Command::Invite { label } => {
             commands::invite::run(commands::invite::InviteCmd::Create { label }).await
         }

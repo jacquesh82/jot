@@ -26,10 +26,11 @@ bash "$ROOT/scripts/build-spa.sh"
 
 # ── Binary ────────────────────────────────────────────────────────────────────
 
-echo ">> Building $BIN_NAME"
+echo ">> Building $BIN_NAME + jot-server-linux-x86_64"
 cd "$ROOT"
-cargo zigbuild --release -p cli --target "$TARGET"
+cargo zigbuild --release -p cli -p jot-server --target "$TARGET"
 
 mkdir -p "$DIST"
 cp "target/$TARGET/release/jot" "$DIST/$BIN_NAME"
-echo ">> Output: dist/$BIN_NAME"
+cp "target/$TARGET/release/jot-server" "$DIST/jot-server-linux-x86_64"
+echo ">> Output: dist/$BIN_NAME  dist/jot-server-linux-x86_64"

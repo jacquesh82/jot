@@ -16,7 +16,6 @@ pub mod new;
 pub mod note;
 pub mod page;
 pub mod read;
-pub mod serve;
 pub mod share;
 pub mod stats;
 pub mod tag;

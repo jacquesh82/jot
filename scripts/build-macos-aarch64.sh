@@ -35,10 +35,11 @@ bash "$ROOT/scripts/build-spa.sh"
 
 # ── Binary ────────────────────────────────────────────────────────────────────
 
-echo ">> Building $BIN_NAME"
+echo ">> Building $BIN_NAME + jot-server-macos-aarch64"
 cd "$ROOT"
-cargo build --release -p cli --target "$TARGET"
+cargo build --release -p cli -p jot-server --target "$TARGET"
 
 mkdir -p "$DIST"
 cp "target/$TARGET/release/jot" "$DIST/$BIN_NAME"
-echo ">> Output: dist/$BIN_NAME"
+cp "target/$TARGET/release/jot-server" "$DIST/jot-server-macos-aarch64"
+echo ">> Output: dist/$BIN_NAME  dist/jot-server-macos-aarch64"
