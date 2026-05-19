@@ -21,6 +21,7 @@ pub mod identity;
 pub mod invites;
 pub mod journal;
 pub mod link;
+pub mod mcp;
 pub mod notes;
 pub mod pages;
 pub mod register;

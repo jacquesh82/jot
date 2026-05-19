@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-#[derive(Serialize, ToSchema)]
+#[derive(Debug, Serialize, ToSchema, Default)]
 pub struct BlockDto {
     pub id: String,
     pub note_id: String,

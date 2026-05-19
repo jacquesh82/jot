@@ -6,6 +6,7 @@ members = [
     "server/detect",
     "server/storage",
     "server/api",
+    "server/mcp-core",
     "clients/jot-cli",
     "clients/mobile-ffi",
 ]

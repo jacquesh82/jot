@@ -9,7 +9,7 @@ pub struct PutDekBody {
     pub encrypted_dek: String,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize, ToSchema, Default)]
 pub struct DekResponse {
     /// Hex-encoded encrypted DEK (nonce || ciphertext)
     pub encrypted_dek: String,
