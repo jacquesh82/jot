@@ -1,0 +1,36 @@
+[package]
+name = "jot-server"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "jot-server"
+path = "src/main.rs"
+
+[dependencies]
+api          = { path = "../api" }
+storage      = { path = "../storage" }
+mcp-core     = { path = "../mcp-core" }
+jot-core     = { path = "../../shared/jot-core" }
+jot-protocol = { path = "../../shared/jot-protocol" }
+axum         = { version = "0.7", features = ["macros"] }
+tokio        = { version = "1", features = ["full"] }
+tower        = "0.4"
+tower-http   = { version = "0.5", features = ["cors", "trace"] }
+tracing      = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+clap         = { version = "4", features = ["derive"] }
+anyhow       = "1"
+serde        = { version = "1", features = ["derive"] }
+serde_json   = "1"
+rmcp         = { version = "1.7", features = ["transport-streamable-http-server"] }
+async-trait  = "0.1"
+uuid         = { version = "1", features = ["v4"] }
+chrono       = "0.4"
+base64       = "0.22"
+rand         = "0.8"
+ed25519-dalek = { version = "2", features = ["pkcs8", "pem"] }
+x25519-dalek  = { version = "2", features = ["static_secrets"] }
+dirs          = "5"
+hex           = "0.4"
+utoipa        = { version = "4", features = ["axum_extras"] }
