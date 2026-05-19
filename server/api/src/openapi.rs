@@ -14,6 +14,7 @@ use jot_protocol::link::{ConfirmLinkBody, InitLinkResponse, LinkInfoResponse, Li
 use jot_protocol::notes::{CreateNoteBody, NoteMetadata, PatchNoteBody};
 use jot_protocol::register::{RegisterBody, RegisterResponse};
 use jot_protocol::shares::{ShareBody, ShareEntry, SharedNoteEntry};
+use jot_protocol::{ApiErrorCode, ApiErrorResponse};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -94,6 +95,8 @@ use jot_protocol::shares::{ShareBody, ShareEntry, SharedNoteEntry};
         CreateInviteBody,
         DeviceResponse,
         RenameBody,
+        ApiErrorCode,
+        ApiErrorResponse,
     )),
     modifiers(&SecurityAddon),
     tags(
