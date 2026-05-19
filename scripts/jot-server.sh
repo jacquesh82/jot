@@ -25,8 +25,8 @@ OPEN_REG=${JOT_OPEN_REGISTRATION:-1}
 PROFILE=${JOT_PROFILE:-release}
 SPA_BUILD=${SPA_BUILD:-0}
 LOG=/tmp/jot-server.log
-BIN_DEBUG=./target/debug/jot
-BIN_RELEASE=./target/release/jot
+BIN_DEBUG=./target/debug/jot-server
+BIN_RELEASE=./target/release/jot-server
 [[ "$PROFILE" == "release" ]] && BIN=$BIN_RELEASE || BIN=$BIN_DEBUG
 
 c_green=$'\033[1;32m'; c_blue=$'\033[1;34m'; c_yellow=$'\033[1;33m'; c_red=$'\033[1;31m'; c_reset=$'\033[0m'
@@ -39,15 +39,15 @@ die()  { printf '%s✗%s %s\n' "$c_red"   "$c_reset" "$*" >&2; exit 1; }
 # soit lancé en relatif (`./target/...`) ou en absolu — évite de tuer un autre
 # binaire jot CLI (un `jot link`, par ex.) qui n'aurait pas `serve`.
 pid_of_server() {
-  pgrep -f "target/$PROFILE/jot serve" 2>/dev/null || true
+  pgrep -f "target/$PROFILE/jot-server serve" 2>/dev/null || true
 }
 
 cmd_build() {
-  log "cargo build --$PROFILE"
+  log "cargo build --$PROFILE -p jot-server"
   if [[ "$PROFILE" == "release" ]]; then
-    cargo build --release
+    cargo build --release -p jot-server
   else
-    cargo build
+    cargo build -p jot-server
   fi
   ok "Binaire prêt : $BIN"
   if [[ "$SPA_BUILD" == "1" ]]; then
@@ -80,7 +80,7 @@ cmd_start() {
     cmd_status
     return 0
   fi
-  local args=(serve --port "$PORT")
+  local args=(serve --bind "0.0.0.0:$PORT")
   [[ "$OPEN_REG" == "1" ]] && args+=(--open-registration)
   log "Lancement : $BIN ${args[*]}"
   nohup "$BIN" "${args[@]}" >"$LOG" 2>&1 &
