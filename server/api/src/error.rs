@@ -3,7 +3,7 @@ use axum::{
     response::{IntoResponse, Response},
     Json,
 };
-use serde_json::json;
+use jot_protocol::{ApiErrorCode, ApiErrorResponse, PROTOCOL_VERSION};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ApiError {
@@ -23,13 +23,20 @@ pub enum ApiError {
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        let (status, message) = match &self {
-            ApiError::NotFound => (StatusCode::NOT_FOUND, self.to_string()),
-            ApiError::Unauthorized => (StatusCode::UNAUTHORIZED, self.to_string()),
-            ApiError::Forbidden(m) => (StatusCode::FORBIDDEN, m.clone()),
-            ApiError::BadRequest(m) => (StatusCode::BAD_REQUEST, m.clone()),
-            _ => (StatusCode::INTERNAL_SERVER_ERROR, self.to_string()),
+        let code = match &self {
+            ApiError::NotFound => ApiErrorCode::NotFound,
+            ApiError::Unauthorized => ApiErrorCode::Unauthorized,
+            ApiError::Forbidden(_) => ApiErrorCode::Forbidden,
+            ApiError::BadRequest(_) => ApiErrorCode::BadRequest,
+            ApiError::Storage(_) | ApiError::Internal(_) => ApiErrorCode::Internal,
         };
-        (status, Json(json!({ "error": message }))).into_response()
+        let body = ApiErrorResponse {
+            code: code.clone(),
+            message: self.to_string(),
+            protocol_version: PROTOCOL_VERSION.to_string(),
+            details: None,
+        };
+        let status = StatusCode::from_u16(code.http_status()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+        (status, Json(body)).into_response()
     }
 }
