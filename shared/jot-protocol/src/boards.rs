@@ -22,7 +22,7 @@ pub struct ReorderItem {
     pub position: i32,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Debug, Serialize, ToSchema, Default)]
 pub struct BoardResponse {
     pub id: String,
     pub identity_id: String,

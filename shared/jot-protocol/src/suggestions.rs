@@ -11,7 +11,7 @@ pub struct RelatedQuery {
     pub top_k: Option<usize>,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct SuggestionHit {
     pub block_id: String,
     pub source_note_id: String,

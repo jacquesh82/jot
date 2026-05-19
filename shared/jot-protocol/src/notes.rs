@@ -29,7 +29,7 @@ pub struct PatchNoteBody {
     pub snippet: Option<String>,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Debug, Serialize, ToSchema, Default)]
 pub struct NoteMetadata {
     pub id: String,
     /// "text" | "voice" | "image"

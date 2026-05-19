@@ -8,7 +8,7 @@ pub struct OpenJournalBody {
     pub date: String, // YYYY-MM-DD
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Debug, Serialize, ToSchema, Default)]
 pub struct JournalNoteResponse {
     pub note_id: String,
     pub board_id: String,
