@@ -4,5 +4,5 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-jot-core = { path = "../core" }
+jot-core = { path = "../../shared/jot-core" }
 thiserror = "1"

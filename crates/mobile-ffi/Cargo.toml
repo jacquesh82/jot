@@ -8,7 +8,7 @@ name = "jot_mobile_ffi"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [dependencies]
-jot-core = { path = "../core" }
+jot-core = { path = "../../shared/jot-core" }
 uuid = { version = "1", features = ["v4"] }
 hex = "0.4"
 serde = { version = "1", features = ["derive"] }
