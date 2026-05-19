@@ -201,10 +201,7 @@ async fn main() -> Result<(), CliError> {
     // create-or-link before running any command that requires auth.
     let needs_auth = !matches!(
         cli.command,
-        Command::Migrate
-            | Command::Link { .. }
-            | Command::LinkInit
-            | Command::LinkStatus { .. }
+        Command::Migrate | Command::Link { .. } | Command::LinkInit | Command::LinkStatus { .. }
     );
     if needs_auth && config::Config::load().token.is_none() {
         onboarding::ensure_authenticated().await?;

@@ -9,7 +9,10 @@ mod mcp;
 mod ops;
 
 use anyhow::Result;
-use api::{auth::{make_claims, sign_token}, AppState};
+use api::{
+    auth::{make_claims, sign_token},
+    AppState,
+};
 use clap::Parser;
 use ed25519_dalek::pkcs8::{spki::EncodePublicKey, DecodePrivateKey, EncodePrivateKey};
 use jot_core::crypto::signing::generate_device_keypair;
@@ -75,9 +78,10 @@ async fn serve(mut args: ServeArgs) -> Result<()> {
         .join("jot");
     std::fs::create_dir_all(&data_dir)?;
 
-    let db_path = args.db.map(std::path::PathBuf::from).unwrap_or_else(|| {
-        data_dir.join("jot.db")
-    });
+    let db_path = args
+        .db
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| data_dir.join("jot.db"));
     let blobs_path = args
         .blobs
         .map(std::path::PathBuf::from)
@@ -121,8 +125,7 @@ async fn serve(mut args: ServeArgs) -> Result<()> {
     });
     let mcp_service = mcp::build_service(ops, state.clone());
 
-    let app = api::build_router(state.clone())
-        .nest_service("/mcp", mcp_service);
+    let app = api::build_router(state.clone()).nest_service("/mcp", mcp_service);
 
     let addr: SocketAddr = args.bind.parse()?;
     tracing::info!(addr = %addr, "jot-server listening");
@@ -138,9 +141,7 @@ fn openapi() -> Result<()> {
     Ok(())
 }
 
-fn load_or_generate_keypair(
-    key_path: &std::path::Path,
-) -> Result<(String, String)> {
+fn load_or_generate_keypair(key_path: &std::path::Path) -> Result<(String, String)> {
     if key_path.exists() {
         let pem = std::fs::read_to_string(key_path)?;
         let signing_key = ed25519_dalek::SigningKey::from_pkcs8_pem(&pem)?;
@@ -150,9 +151,7 @@ fn load_or_generate_keypair(
         return Ok((pem, v_pem));
     }
     let (signing_key, _) = generate_device_keypair();
-    let s_pem = signing_key
-        .to_pkcs8_pem(Default::default())?
-        .to_string();
+    let s_pem = signing_key.to_pkcs8_pem(Default::default())?.to_string();
     let v_pem = signing_key
         .verifying_key()
         .to_public_key_pem(Default::default())?;
@@ -174,7 +173,7 @@ fn load_or_generate_identity(
         let public = PublicKey::from(&secret);
         return Ok((raw, public));
     }
-    use jot_core::crypto::{generate_static_keypair};
+    use jot_core::crypto::generate_static_keypair;
     let (secret, public) = generate_static_keypair();
     let raw = secret.to_bytes();
     std::fs::write(&key_path, raw)?;

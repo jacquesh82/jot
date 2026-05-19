@@ -6,6 +6,7 @@ use anyhow::anyhow;
 use async_trait::async_trait;
 use base64::Engine;
 use chrono::{DateTime, Utc};
+use jot_core::models::{Block, BlockType, Board, LinkSession, LinkStatus, Note, NoteType};
 use jot_protocol::{
     blocks::{BlockDto, CreateBlockBody, MoveBlockBody, PatchBlockBody},
     boards::{BoardResponse, CreateBoardBody, PatchBoardBody},
@@ -15,12 +16,11 @@ use jot_protocol::{
     shares::DekResponse,
     suggestions::SuggestionHit,
 };
-use mcp_core::{AuthContext, McpError, JotOps};
+use mcp_core::{AuthContext, JotOps, McpError};
+use rand::Rng;
 use std::sync::Arc;
 use storage::{BlobStore, Db};
 use uuid::Uuid;
-use jot_core::models::{Block, BlockType, Board, Note, NoteType, LinkStatus, LinkSession};
-use rand::Rng;
 
 pub struct StorageOps {
     pub db: Arc<Db>,
@@ -159,10 +159,16 @@ impl JotOps for StorageOps {
         body: PatchNoteBody,
     ) -> Result<NoteMetadata, McpError> {
         if let Some(pos) = body.position {
-            self.db.update_note_position(id, pos).await.map_err(mcp_err)?;
+            self.db
+                .update_note_position(id, pos)
+                .await
+                .map_err(mcp_err)?;
         }
         if let Some(color) = &body.color {
-            self.db.update_note_color(id, color).await.map_err(mcp_err)?;
+            self.db
+                .update_note_color(id, color)
+                .await
+                .map_err(mcp_err)?;
         }
         if let Some(snippet) = &body.snippet {
             self.db
@@ -194,7 +200,9 @@ impl JotOps for StorageOps {
     ) -> Result<Vec<SuggestionHit>, McpError> {
         // Stub: vector search requires a ruvector instance not carried in StorageOps.
         // Wire in Phase C4 or pass an Arc<dyn Ruvector> here.
-        Err(McpError::Backend(anyhow!("search: not implemented yet (requires ruvector)")))
+        Err(McpError::Backend(anyhow!(
+            "search: not implemented yet (requires ruvector)"
+        )))
     }
 
     // ── Blocks ───────────────────────────────────────────────────────────────
@@ -268,13 +276,16 @@ impl JotOps for StorageOps {
             .block_type
             .as_deref()
             .map(BlockType::from_str)
-            .unwrap_or(block.block_type.clone());
+            .unwrap_or(block.block_type);
         self.db
             .update_block_content(id, &content, metadata.as_deref(), block_type)
             .await
             .map_err(mcp_err)?;
         if let Some(collapsed) = body.collapsed {
-            self.db.set_block_collapsed(id, collapsed).await.map_err(mcp_err)?;
+            self.db
+                .set_block_collapsed(id, collapsed)
+                .await
+                .map_err(mcp_err)?;
         }
         let updated = self
             .db
@@ -352,7 +363,10 @@ impl JotOps for StorageOps {
             self.db.update_board_name(id, name).await.map_err(mcp_err)?;
         }
         if let Some(pos) = body.position {
-            self.db.update_board_position(id, pos).await.map_err(mcp_err)?;
+            self.db
+                .update_board_position(id, pos)
+                .await
+                .map_err(mcp_err)?;
         }
         let board = self
             .db
@@ -423,16 +437,14 @@ impl JotOps for StorageOps {
         _since: DateTime<Utc>,
     ) -> Result<Vec<JournalNoteResponse>, McpError> {
         // Stub: no list_journal_notes in storage yet; implement in follow-up.
-        Err(McpError::Backend(anyhow!("list_journal: not implemented yet")))
+        Err(McpError::Backend(anyhow!(
+            "list_journal: not implemented yet"
+        )))
     }
 
     // ── Audio (blob storage) ─────────────────────────────────────────────────
 
-    async fn download_blob(
-        &self,
-        _ctx: &AuthContext,
-        note_id: Uuid,
-    ) -> Result<Vec<u8>, McpError> {
+    async fn download_blob(&self, _ctx: &AuthContext, note_id: Uuid) -> Result<Vec<u8>, McpError> {
         let note = self
             .db
             .get_note(note_id)
@@ -454,7 +466,10 @@ impl JotOps for StorageOps {
             .await
             .map_err(mcp_err)?
             .ok_or_else(|| McpError::Backend(anyhow!("note not found")))?;
-        self.blobs.put(&note.blob_key, &bytes).await.map_err(mcp_err)
+        self.blobs
+            .put(&note.blob_key, &bytes)
+            .await
+            .map_err(mcp_err)
     }
 
     // ── Linking ──────────────────────────────────────────────────────────────

@@ -12,9 +12,7 @@
 use api::{auth::verify_token, AppState};
 use mcp_core::{AuthContext, McpServer};
 use rmcp::transport::streamable_http_server::{
-    StreamableHttpServerConfig,
-    StreamableHttpService,
-    session::local::LocalSessionManager,
+    session::local::LocalSessionManager, StreamableHttpServerConfig, StreamableHttpService,
 };
 use std::{collections::BTreeSet, io, sync::Arc};
 use uuid::Uuid;
@@ -112,9 +110,7 @@ pub fn extract_auth_context(
     headers: &axum::http::HeaderMap,
     verifying_pem: &str,
 ) -> Option<AuthContext> {
-    let auth_header = headers
-        .get("Authorization")
-        .and_then(|v| v.to_str().ok())?;
+    let auth_header = headers.get("Authorization").and_then(|v| v.to_str().ok())?;
     let token = auth_header.strip_prefix("Bearer ")?;
     let claims = verify_token(token, verifying_pem).ok()?;
     let identity_id = Uuid::parse_str(&claims.identity_id).ok()?;
