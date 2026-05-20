@@ -11,6 +11,7 @@ pub mod invite;
 pub mod journal;
 pub mod link;
 pub mod list;
+pub mod mcp;
 pub mod migrate;
 pub mod new;
 pub mod note;

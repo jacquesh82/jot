@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-#[derive(Debug, Serialize, ToSchema, Default)]
+#[derive(Debug, Serialize, Deserialize, ToSchema, Default)]
 pub struct InitLinkResponse {
     pub token: String,
     /// 4-digit PIN code to display to the user
@@ -11,7 +11,7 @@ pub struct InitLinkResponse {
     pub expires_at: String,
 }
 
-#[derive(Debug, Serialize, ToSchema, Default)]
+#[derive(Debug, Serialize, Deserialize, ToSchema, Default)]
 pub struct LinkInfoResponse {
     pub token: String,
     pub code: String,
@@ -20,7 +20,7 @@ pub struct LinkInfoResponse {
     pub expires_at: String,
 }
 
-#[derive(Debug, Serialize, ToSchema, Default)]
+#[derive(Debug, Serialize, Deserialize, ToSchema, Default)]
 pub struct LinkStatusResponse {
     /// "pending" | "confirmed" | "expired"
     pub status: String,

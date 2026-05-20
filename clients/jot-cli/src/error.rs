@@ -11,4 +11,6 @@ pub enum CliError {
     Config(String),
     #[error("io error: {0}")]
     Io(#[from] std::io::Error),
+    #[error("{0}")]
+    Other(String),
 }

@@ -4,12 +4,12 @@ use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
-#[derive(Deserialize, IntoParams, ToSchema)]
+#[derive(Serialize, Deserialize, IntoParams, ToSchema)]
 pub struct NotesQuery {
     pub board_id: Uuid,
 }
 
-#[derive(Deserialize, ToSchema)]
+#[derive(Serialize, Deserialize, ToSchema)]
 pub struct CreateNoteBody {
     /// "text" | "voice" | "image"
     pub note_type: String,
@@ -22,14 +22,14 @@ pub struct CreateNoteBody {
     pub snippet: Option<String>,
 }
 
-#[derive(Deserialize, ToSchema)]
+#[derive(Serialize, Deserialize, ToSchema)]
 pub struct PatchNoteBody {
     pub position: Option<i32>,
     pub color: Option<String>,
     pub snippet: Option<String>,
 }
 
-#[derive(Debug, Serialize, ToSchema, Default)]
+#[derive(Debug, Serialize, Deserialize, ToSchema, Default)]
 pub struct NoteMetadata {
     pub id: String,
     /// "text" | "voice" | "image"

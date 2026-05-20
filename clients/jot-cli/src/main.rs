@@ -169,10 +169,30 @@ enum Command {
     },
     /// Show counts of boards / notes (and per-board breakdown)
     Stats,
+    /// Manage MCP integration (install, …)
+    Mcp(McpCmd),
     /// Launch the TUI
     Tui,
     /// Permanently delete this account and all associated data
     DeleteAccount,
+}
+
+#[derive(clap::Args)]
+struct McpCmd {
+    #[command(subcommand)]
+    cmd: McpAction,
+}
+
+#[derive(clap::Subcommand)]
+enum McpAction {
+    /// Install jot as an MCP server in the given host's config file.
+    Install {
+        #[arg(value_enum)]
+        target: commands::mcp::Target,
+        /// jot-server URL to bake into the MCP entry (default: http://127.0.0.1:3000)
+        #[arg(long)]
+        server: Option<String>,
+    },
 }
 
 #[tokio::main]
@@ -253,6 +273,11 @@ async fn main() -> Result<(), CliError> {
         Command::Journal { date } => commands::journal::run(date).await,
         Command::Todo { tag } => commands::todo::run(tag).await,
         Command::Stats => commands::stats::run().await,
+        Command::Mcp(args) => match args.cmd {
+            McpAction::Install { target, server } => {
+                commands::mcp::run(target, server).map_err(|e| CliError::Other(e.to_string()))
+            }
+        },
         Command::Tui => tui::run_tui().await,
         Command::DeleteAccount => commands::account_delete::run().await,
     }
