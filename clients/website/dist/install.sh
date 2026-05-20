@@ -5,11 +5,20 @@
 #   curl -fsSL jot.mindlog.today/install.sh | sh
 #   curl -fsSL jot.mindlog.today/install.sh | sh -s -- --version v0.1.0
 #   curl -fsSL jot.mindlog.today/install.sh | sh -s -- --dir /usr/local/bin
+#   curl -fsSL jot.mindlog.today/install.sh | sh -s -- --component all
+#   curl -fsSL jot.mindlog.today/install.sh | sh -s -- --component server
+#
+# Components:
+#   cli      jot CLI/TUI (default)
+#   server   jot-server daemon
+#   mcp      jot-mcp stdio bridge (for Claude Desktop/Code)
+#   all      all three
 #
 # Env vars:
-#   JOT_VERSION   release tag to install (default: latest)
-#   JOT_INSTALL_DIR  install dir (default: first writable of ~/.local/bin, /usr/local/bin)
-#   JOT_REPO      repo slug (default: jacquesh82/jot)
+#   JOT_VERSION       release tag to install (default: latest)
+#   JOT_INSTALL_DIR   install dir (default: first writable of ~/.local/bin, /usr/local/bin)
+#   JOT_COMPONENT     same as --component (default: cli)
+#   JOT_REPO          repo slug (default: jacquesh82/jot)
 #   JOT_NO_MODIFY_PATH  if set, skip PATH hint
 
 set -eu
@@ -17,7 +26,7 @@ set -eu
 REPO="${JOT_REPO:-jacquesh82/jot}"
 VERSION="${JOT_VERSION:-latest}"
 INSTALL_DIR="${JOT_INSTALL_DIR:-}"
-BIN_NAME="jot"
+COMPONENT="${JOT_COMPONENT:-cli}"
 
 # ── Output helpers (color if tty) ────────────────────────────────────────────
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
@@ -40,16 +49,19 @@ while [ $# -gt 0 ]; do
     --version=*) VERSION="${1#*=}"; shift ;;
     --dir) INSTALL_DIR="${2:-}"; shift 2 ;;
     --dir=*) INSTALL_DIR="${1#*=}"; shift ;;
+    --component) COMPONENT="${2:-}"; shift 2 ;;
+    --component=*) COMPONENT="${1#*=}"; shift ;;
     -h|--help)
       cat <<EOF
 jot installer
 
-usage: install.sh [--version <tag>] [--dir <path>]
+usage: install.sh [--version <tag>] [--dir <path>] [--component <name>]
 
 options:
-  --version <tag>   install a specific release tag (default: latest)
-  --dir     <path>  install dir (default: ~/.local/bin or /usr/local/bin)
-  -h, --help        show this help
+  --version   <tag>   install a specific release tag (default: latest)
+  --dir       <path>  install dir (default: ~/.local/bin or /usr/local/bin)
+  --component <name>  cli (default) | server | mcp | all
+  -h, --help          show this help
 EOF
       exit 0 ;;
     *) fail "unknown arg: $1 (try --help)" ;;
@@ -78,8 +90,6 @@ detect_arch() {
 }
 
 # ── Detect libc (musl vs glibc) ──────────────────────────────────────────────
-# Currently the release ships musl static binaries on Linux, so libc detection
-# is informational — kept for future variants.
 detect_libc() {
   if [ -f /etc/alpine-release ]; then echo musl; return; fi
   if command -v ldd >/dev/null 2>&1 && ldd --version 2>&1 | grep -qi musl; then
@@ -129,7 +139,6 @@ pick_install_dir() {
     if [ -d "$d" ] && [ -w "$d" ]; then echo "$d"; return; fi
     if [ ! -d "$d" ] && mkdir -p "$d" 2>/dev/null; then echo "$d"; return; fi
   done
-  # last resort: ~/.local/bin (will try to create on install)
   echo "$HOME/.local/bin"
 }
 
@@ -157,74 +166,110 @@ print_path_hint() {
   esac
 }
 
+# ── Expand component selection to a list of (asset_prefix bin_name) pairs ───
+# Echoes one entry per line: "<asset_prefix> <bin_name>"
+expand_components() {
+  comp="$1"
+  case "$comp" in
+    cli)    printf 'jot jot\n' ;;
+    server) printf 'jot-server jot-server\n' ;;
+    mcp)    printf 'jot-mcp jot-mcp\n' ;;
+    all)    printf 'jot jot\njot-server jot-server\njot-mcp jot-mcp\n' ;;
+    *) fail "unknown component: $comp (cli|server|mcp|all)" ;;
+  esac
+}
+
+install_one() {
+  asset_prefix="$1"
+  bin_name="$2"
+  os="$3"
+  arch="$4"
+  version="$5"
+  install_dir="$6"
+
+  case "$os-$arch" in
+    linux-x86_64|linux-aarch64|macos-x86_64|macos-aarch64) ;;
+    *) fail "no prebuilt binary for $os-$arch — try building from source:
+       git clone https://github.com/$REPO && cd jot && cargo build --release -p cli -p jot-server -p jot-mcp-stdio" ;;
+  esac
+
+  asset="${asset_prefix}-${os}-${arch}"
+  url="https://github.com/$REPO/releases/download/$version/$asset"
+
+  info "asset:    $C_BOLD$asset$C_RESET"
+  info "target:   $C_BOLD$install_dir/$bin_name$C_RESET"
+
+  tmp=$(mktemp 2>/dev/null || mktemp -t jot-install)
+  trap 'rm -f "$tmp"' EXIT INT TERM
+
+  info "downloading $url"
+  http_get "$url" "$tmp" || fail "download failed (asset may not exist for $version)"
+
+  if head -c 5 "$tmp" | grep -q '<'; then
+    fail "downloaded file looks like HTML (asset missing for $os-$arch at $version)"
+  fi
+
+  chmod +x "$tmp"
+
+  if [ -w "$install_dir" ]; then
+    mv "$tmp" "$install_dir/$bin_name"
+  else
+    warn "$install_dir is not writable, attempting sudo"
+    command -v sudo >/dev/null 2>&1 || fail "no sudo available and $install_dir not writable"
+    sudo mv "$tmp" "$install_dir/$bin_name"
+    sudo chmod +x "$install_dir/$bin_name"
+  fi
+  trap - EXIT INT TERM
+
+  ok "installed $C_BOLD$bin_name $version$C_RESET → $install_dir/$bin_name"
+}
+
 # ── Main ─────────────────────────────────────────────────────────────────────
 OS=$(detect_os) || fail "could not detect OS"
 ARCH=$(detect_arch) || fail "could not detect architecture"
 LIBC=$(detect_libc)
 
 info "detected: $C_BOLD$OS/$ARCH$C_RESET (libc=$LIBC)"
+info "component:$C_BOLD $COMPONENT$C_RESET"
 
 VERSION=$(resolve_version)
 info "version:  $C_BOLD$VERSION$C_RESET"
 
-# Map (OS, ARCH) → asset name (mirrors scripts/build-*.sh and GitHub releases)
-case "$OS-$ARCH" in
-  linux-x86_64)   ASSET="jot-linux-x86_64" ;;
-  linux-aarch64)  ASSET="jot-linux-aarch64" ;;
-  macos-aarch64)  ASSET="jot-macos-aarch64" ;;
-  macos-x86_64)   ASSET="jot-macos-x86_64" ;;
-  *) fail "no prebuilt binary for $OS-$ARCH — try building from source:
-       git clone https://github.com/$REPO && cd jot && cargo build --release -p cli" ;;
-esac
-
-URL="https://github.com/$REPO/releases/download/$VERSION/$ASSET"
 INSTALL_DIR=$(pick_install_dir)
-
-info "asset:    $C_BOLD$ASSET$C_RESET"
-info "target:   $C_BOLD$INSTALL_DIR/$BIN_NAME$C_RESET"
-
-# Pre-flight: ensure we can write
 mkdir -p "$INSTALL_DIR" 2>/dev/null || fail "cannot create $INSTALL_DIR"
 
-# Download to a temp file then move atomically
-TMP=$(mktemp 2>/dev/null || mktemp -t jot-install)
-trap 'rm -f "$TMP"' EXIT INT TERM
+# Iterate over the requested components.
+expand_components "$COMPONENT" | while IFS=' ' read -r asset_prefix bin_name; do
+  install_one "$asset_prefix" "$bin_name" "$OS" "$ARCH" "$VERSION" "$INSTALL_DIR"
+done
 
-info "downloading $URL"
-http_get "$URL" "$TMP" || fail "download failed (asset may not exist for $VERSION)"
-
-# Verify it's not an HTML 404
-if head -c 5 "$TMP" | grep -q '<'; then
-  fail "downloaded file looks like HTML (asset missing for $OS-$ARCH at $VERSION)"
-fi
-
-chmod +x "$TMP"
-
-# Move into place — sudo if needed
-if [ -w "$INSTALL_DIR" ]; then
-  mv "$TMP" "$INSTALL_DIR/$BIN_NAME"
-else
-  warn "$INSTALL_DIR is not writable, attempting sudo"
-  command -v sudo >/dev/null 2>&1 || fail "no sudo available and $INSTALL_DIR not writable"
-  sudo mv "$TMP" "$INSTALL_DIR/$BIN_NAME"
-  sudo chmod +x "$INSTALL_DIR/$BIN_NAME"
-fi
-trap - EXIT INT TERM
-
-ok "installed $C_BOLD$BIN_NAME $VERSION$C_RESET → $INSTALL_DIR/$BIN_NAME"
-
-# Smoke test if in PATH
-if command -v "$BIN_NAME" >/dev/null 2>&1; then
-  installed=$(command -v "$BIN_NAME")
-  if [ "$installed" = "$INSTALL_DIR/$BIN_NAME" ]; then
-    ok "$BIN_NAME is on PATH"
+# PATH hint after installs (use the first installed binary as the probe).
+first_bin=$(expand_components "$COMPONENT" | head -n1 | awk '{print $2}')
+if command -v "$first_bin" >/dev/null 2>&1; then
+  installed=$(command -v "$first_bin")
+  if [ "$installed" = "$INSTALL_DIR/$first_bin" ]; then
+    ok "$first_bin is on PATH"
   else
-    warn "another '$BIN_NAME' is shadowing yours at $installed"
+    warn "another '$first_bin' is shadowing yours at $installed"
   fi
 else
   print_path_hint "$INSTALL_DIR"
 fi
 
-printf '\n%s$%s %sjot serve%s    %s# start the server\n' "$C_DIM" "$C_RESET" "$C_BOLD" "$C_RESET" "$C_DIM"
-printf '%s$%s %sjot tui%s      %s# interactive TUI\n'    "$C_DIM" "$C_RESET" "$C_BOLD" "$C_RESET" "$C_DIM"
-printf '%s$%s %sjot --help%s%s\n\n'                       "$C_DIM" "$C_RESET" "$C_BOLD" "$C_RESET" "$C_RESET"
+printf '\n'
+case "$COMPONENT" in
+  cli|all)
+    printf '%s$%s %sjot --help%s    %s# CLI help\n'        "$C_DIM" "$C_RESET" "$C_BOLD" "$C_RESET" "$C_DIM"
+    ;;
+esac
+case "$COMPONENT" in
+  server|all)
+    printf '%s$%s %sjot-server serve%s    %s# start the daemon\n' "$C_DIM" "$C_RESET" "$C_BOLD" "$C_RESET" "$C_DIM"
+    ;;
+esac
+case "$COMPONENT" in
+  mcp|all)
+    printf '%s$%s %sjot mcp install --target claude-desktop%s    %s# register MCP\n' "$C_DIM" "$C_RESET" "$C_BOLD" "$C_RESET" "$C_DIM"
+    ;;
+esac
+printf '%s\n' "$C_RESET"

@@ -24,3 +24,4 @@ spa/node_modules/
 
 # Cache / state from auxiliary tools
 .claude-flow/
+dist/*.apk

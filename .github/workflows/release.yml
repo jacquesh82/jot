@@ -5,27 +5,32 @@ on:
     tags: ["v*"]
 
 jobs:
-  build:
-    name: Build ${{ matrix.bin }}
+  build-native:
+    name: Build native ${{ matrix.suffix }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - target: x86_64-unknown-linux-musl
             os: ubuntu-latest
-            bin: jot-linux-x86_64
+            suffix: linux-x86_64
+            ext: ""
           - target: aarch64-unknown-linux-musl
             os: ubuntu-latest
-            bin: jot-linux-aarch64
+            suffix: linux-aarch64
+            ext: ""
           - target: x86_64-pc-windows-gnu
             os: ubuntu-latest
-            bin: jot-windows-x86_64.exe
+            suffix: windows-x86_64
+            ext: ".exe"
           - target: x86_64-apple-darwin
             os: macos-latest
-            bin: jot-macos-x86_64
+            suffix: macos-x86_64
+            ext: ""
           - target: aarch64-apple-darwin
             os: macos-latest
-            bin: jot-macos-aarch64
+            suffix: macos-aarch64
+            ext: ""
 
     runs-on: ${{ matrix.os }}
     steps:
@@ -50,27 +55,89 @@ jobs:
 
       - name: Build (Linux)
         if: runner.os == 'Linux'
-        run: cargo zigbuild --release -p cli --target ${{ matrix.target }}
+        run: cargo zigbuild --release -p cli -p jot-server -p jot-mcp-stdio --target ${{ matrix.target }}
 
       - name: Build (macOS)
         if: runner.os == 'macOS'
-        run: cargo build --release -p cli --target ${{ matrix.target }}
+        run: cargo build --release -p cli -p jot-server -p jot-mcp-stdio --target ${{ matrix.target }}
 
-      - name: Rename binary
+      - name: Rename binaries
         shell: bash
         run: |
-          SRC="target/${{ matrix.target }}/release/jot"
-          [ -f "${SRC}.exe" ] && SRC="${SRC}.exe"
-          mv "$SRC" "${{ matrix.bin }}"
+          set -euo pipefail
+          BASE="target/${{ matrix.target }}/release"
+          EXT="${{ matrix.ext }}"
+          mv "$BASE/jot$EXT"        "jot-${{ matrix.suffix }}$EXT"
+          mv "$BASE/jot-server$EXT" "jot-server-${{ matrix.suffix }}$EXT"
+          mv "$BASE/jot-mcp$EXT"    "jot-mcp-${{ matrix.suffix }}$EXT"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.bin }}
-          path: ${{ matrix.bin }}
+          name: native-${{ matrix.suffix }}
+          path: |
+            jot-${{ matrix.suffix }}${{ matrix.ext }}
+            jot-server-${{ matrix.suffix }}${{ matrix.ext }}
+            jot-mcp-${{ matrix.suffix }}${{ matrix.ext }}
+
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android-debug
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r26d
+          add-to-path: false
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Cross-compile jot-mobile-ffi (arm64-v8a)
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          set -euo pipefail
+          cargo install cargo-ndk --locked
+          mkdir -p clients/android/android/app/src/main/jniLibs
+          cargo ndk -t arm64-v8a \
+            -o clients/android/android/app/src/main/jniLibs \
+            build -p jot-mobile-ffi --release
+
+      - name: Flutter pub get
+        working-directory: clients/android
+        run: flutter pub get
+
+      - name: Build debug APK
+        working-directory: clients/android
+        run: flutter build apk --debug
+
+      - name: Rename APK
+        run: cp clients/android/build/app/outputs/flutter-apk/app-debug.apk jot-android-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: jot-android-debug.apk
 
   release:
     name: Create GitHub Release
-    needs: build
+    needs: [build-native, build-android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -81,5 +148,9 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
-          files: "jot-*"
+          files: |
+            jot-*
+            jot-server-*
+            jot-mcp-*
+            jot-android-debug.apk
           generate_release_notes: true

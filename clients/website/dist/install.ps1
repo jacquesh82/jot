@@ -3,10 +3,18 @@
 # Usage:
 #   irm jot.mindlog.today/install.ps1 | iex
 #   $env:JOT_VERSION='v0.1.0'; irm jot.mindlog.today/install.ps1 | iex
+#   $env:JOT_COMPONENT='all'; irm jot.mindlog.today/install.ps1 | iex
+#
+# Components:
+#   cli      jot CLI/TUI (default)
+#   server   jot-server daemon
+#   mcp      jot-mcp stdio bridge (for Claude Desktop/Code)
+#   all      all three
 #
 # Env vars:
 #   JOT_VERSION       release tag (default: latest)
 #   JOT_INSTALL_DIR   install dir (default: $env:LOCALAPPDATA\Programs\jot)
+#   JOT_COMPONENT     cli | server | mcp | all (default: cli)
 #   JOT_REPO          repo slug (default: jacquesh82/jot)
 #   JOT_NO_MODIFY_PATH=1  skip adding install dir to user PATH
 
@@ -14,6 +22,7 @@
 param(
     [string]$Version    = $env:JOT_VERSION,
     [string]$InstallDir = $env:JOT_INSTALL_DIR,
+    [string]$Component  = $env:JOT_COMPONENT,
     [string]$Repo       = $env:JOT_REPO,
     [switch]$NoModifyPath
 )
@@ -21,12 +30,11 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-if (-not $Repo)    { $Repo    = 'jacquesh82/jot' }
-if (-not $Version) { $Version = 'latest' }
+if (-not $Repo)       { $Repo       = 'jacquesh82/jot' }
+if (-not $Version)    { $Version    = 'latest' }
+if (-not $Component)  { $Component  = 'cli' }
 if (-not $InstallDir) { $InstallDir = Join-Path $env:LOCALAPPDATA 'Programs\jot' }
 if ($env:JOT_NO_MODIFY_PATH) { $NoModifyPath = $true }
-
-$BinName = 'jot.exe'
 
 # ── Output helpers ───────────────────────────────────────────────────────────
 function Write-Info ($msg) { Write-Host "> $msg" -ForegroundColor Cyan }
@@ -54,7 +62,6 @@ function Resolve-Version ([string]$tag) {
     if ($tag -ne 'latest') { return $tag }
     $api = "https://api.github.com/repos/$Repo/releases/latest"
     try {
-        # Force TLS 1.2 on older PowerShell
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $resp = Invoke-RestMethod -Uri $api -UseBasicParsing -Headers @{ 'User-Agent' = 'jot-installer' }
         if (-not $resp.tag_name) { Fail "could not parse release info from $api" }
@@ -62,6 +69,24 @@ function Resolve-Version ([string]$tag) {
     }
     catch {
         Fail "could not resolve latest version: $_"
+    }
+}
+
+# ── Expand component selection ───────────────────────────────────────────────
+# Returns an array of @{ Prefix='jot-server'; Bin='jot-server.exe' } entries.
+function Expand-Components ([string]$comp) {
+    switch ($comp) {
+        'cli'    { return ,@{ Prefix='jot';        Bin='jot.exe' } }
+        'server' { return ,@{ Prefix='jot-server'; Bin='jot-server.exe' } }
+        'mcp'    { return ,@{ Prefix='jot-mcp';    Bin='jot-mcp.exe' } }
+        'all'    {
+            return @(
+                @{ Prefix='jot';        Bin='jot.exe' },
+                @{ Prefix='jot-server'; Bin='jot-server.exe' },
+                @{ Prefix='jot-mcp';    Bin='jot-mcp.exe' }
+            )
+        }
+        default  { Fail "unknown component: $comp (cli|server|mcp|all)" }
     }
 }
 
@@ -75,32 +100,68 @@ function Add-ToUserPath ([string]$dir) {
 
     $new = ($parts + $dir) -join ';'
     [Environment]::SetEnvironmentVariable('Path', $new, 'User')
-    # Update current session too
     $env:Path = "$env:Path;$dir"
     Write-Ok "added $dir to user PATH"
     Write-Warn2 "open a new terminal for the PATH change to take effect"
 }
 
+function Install-One ([hashtable]$entry, [string]$arch, [string]$version, [string]$installDir) {
+    $prefix = $entry.Prefix
+    $binName = $entry.Bin
+    switch ($arch) {
+        'x86_64' { $asset = "$prefix-windows-x86_64.exe" }
+        'arm64'  { $asset = "$prefix-windows-aarch64.exe" }
+        default  { Fail "no prebuilt binary for windows/$arch" }
+    }
+
+    $url = "https://github.com/$Repo/releases/download/$version/$asset"
+    Write-Info "asset:    $asset"
+    Write-Info "target:   $installDir\$binName"
+
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ("jot-install-{0}.exe" -f ([guid]::NewGuid()))
+    Write-Info "downloading $url"
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $ProgressPreference = 'Continue'
+        Invoke-WebRequest -Uri $url -OutFile $tmp -UseBasicParsing -Headers @{ 'User-Agent' = 'jot-installer' }
+    }
+    catch {
+        if (Test-Path $tmp) { Remove-Item $tmp -Force -ErrorAction SilentlyContinue }
+        Fail "download failed: $_"
+    }
+
+    $size = (Get-Item $tmp).Length
+    if ($size -lt 1024) {
+        Remove-Item $tmp -Force -ErrorAction SilentlyContinue
+        Fail "downloaded file is suspiciously small ($size bytes) — asset may be missing for $version"
+    }
+    $head = Get-Content -Path $tmp -TotalCount 1 -ErrorAction SilentlyContinue
+    if ($head -and $head[0] -match '^<') {
+        Remove-Item $tmp -Force -ErrorAction SilentlyContinue
+        Fail "downloaded file looks like HTML (asset missing for windows/$arch at $version)"
+    }
+
+    try { Unblock-File -Path $tmp -ErrorAction SilentlyContinue } catch { }
+
+    $dest = Join-Path $installDir $binName
+    try {
+        if (Test-Path $dest) { Remove-Item $dest -Force }
+        Move-Item -Path $tmp -Destination $dest -Force
+    }
+    catch {
+        Fail "could not install to $dest : $_"
+    }
+    Write-Ok "installed $binName $version -> $dest"
+}
+
 # ── Main ─────────────────────────────────────────────────────────────────────
 $arch = Detect-Arch
 Write-Info "detected: windows/$arch"
+Write-Info "component: $Component"
 
 $Version = Resolve-Version $Version
 Write-Info "version:  $Version"
 
-# Map arch → asset
-switch ($arch) {
-    'x86_64' { $asset = 'jot-windows-x86_64.exe' }
-    'arm64'  { $asset = 'jot-windows-aarch64.exe' }
-    default  { Fail "no prebuilt binary for windows/$arch" }
-}
-
-$url = "https://github.com/$Repo/releases/download/$Version/$asset"
-
-Write-Info "asset:    $asset"
-Write-Info "target:   $InstallDir\$BinName"
-
-# Create install dir
 try {
     if (-not (Test-Path $InstallDir)) {
         New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
@@ -110,64 +171,37 @@ catch {
     Fail "cannot create $InstallDir : $_"
 }
 
-# Download to temp then move (atomic-ish)
-$tmp = Join-Path ([IO.Path]::GetTempPath()) ("jot-install-{0}.exe" -f ([guid]::NewGuid()))
-Write-Info "downloading $url"
-
-try {
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    # Invoke-WebRequest streams to file and is broadly available (PS 5+)
-    $ProgressPreference = 'Continue'
-    Invoke-WebRequest -Uri $url -OutFile $tmp -UseBasicParsing -Headers @{ 'User-Agent' = 'jot-installer' }
+$entries = Expand-Components $Component
+foreach ($e in $entries) {
+    Install-One -entry $e -arch $arch -version $Version -installDir $InstallDir
 }
-catch {
-    if (Test-Path $tmp) { Remove-Item $tmp -Force -ErrorAction SilentlyContinue }
-    Fail "download failed: $_"
-}
-
-# Sanity check: shouldn't be tiny / HTML
-$size = (Get-Item $tmp).Length
-if ($size -lt 1024) {
-    Remove-Item $tmp -Force -ErrorAction SilentlyContinue
-    Fail "downloaded file is suspiciously small ($size bytes) — asset may be missing for $Version"
-}
-$head = Get-Content -Path $tmp -TotalCount 1 -ErrorAction SilentlyContinue
-if ($head -and $head[0] -match '^<') {
-    Remove-Item $tmp -Force -ErrorAction SilentlyContinue
-    Fail "downloaded file looks like HTML (asset missing for windows/$arch at $Version)"
-}
-
-# Unblock (clear MOTW so SmartScreen doesn't nag)
-try { Unblock-File -Path $tmp -ErrorAction SilentlyContinue } catch { }
-
-# Move into place, replacing any existing binary
-$dest = Join-Path $InstallDir $BinName
-try {
-    if (Test-Path $dest) { Remove-Item $dest -Force }
-    Move-Item -Path $tmp -Destination $dest -Force
-}
-catch {
-    Fail "could not install to $dest : $_"
-}
-
-Write-Ok "installed jot $Version -> $dest"
 
 Add-ToUserPath $InstallDir
 
-# Smoke test
-$found = Get-Command jot -ErrorAction SilentlyContinue
-if ($found -and $found.Source -ieq $dest) {
-    Write-Ok "jot is on PATH"
-}
-elseif (-not $found) {
-    Write-Warn2 "jot is not on PATH yet — open a new terminal or run: $dest"
+# Smoke test on the first installed binary
+$firstBin = ($entries[0].Bin) -replace '\.exe$',''
+$found = Get-Command $firstBin -ErrorAction SilentlyContinue
+if ($found) {
+    $expected = Join-Path $InstallDir ($entries[0].Bin)
+    if ($found.Source -ieq $expected) {
+        Write-Ok "$firstBin is on PATH"
+    } else {
+        Write-Warn2 "another '$firstBin' is shadowing yours at $($found.Source)"
+    }
 }
 else {
-    Write-Warn2 "another 'jot' is shadowing yours at $($found.Source)"
+    Write-Warn2 "$firstBin is not on PATH yet — open a new terminal"
 }
 
 Write-Host ""
-Write-Host "> jot serve       # start the server" -ForegroundColor DarkGray
-Write-Host "> jot tui         # interactive TUI"  -ForegroundColor DarkGray
-Write-Host "> jot --help"                          -ForegroundColor DarkGray
+switch ($Component) {
+    'cli'    { Write-Host "> jot --help" -ForegroundColor DarkGray }
+    'server' { Write-Host "> jot-server serve" -ForegroundColor DarkGray }
+    'mcp'    { Write-Host "> jot mcp install --target claude-desktop" -ForegroundColor DarkGray }
+    'all'    {
+        Write-Host "> jot --help"                                       -ForegroundColor DarkGray
+        Write-Host "> jot-server serve"                                  -ForegroundColor DarkGray
+        Write-Host "> jot mcp install --target claude-desktop"           -ForegroundColor DarkGray
+    }
+}
 Write-Host ""

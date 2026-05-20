@@ -64,6 +64,14 @@ else
   echo ">> Skipping macOS targets (not on Darwin)"
 fi
 
+# ── Android (only if Flutter is installed) ───────────────────────────────────
+
+echo ""
+echo "════════════════════════════════════════"
+echo " build-android.sh"
+echo "════════════════════════════════════════"
+bash "$SCRIPTS/build-android.sh"
+
 # ── Summary ──────────────────────────────────────────────────────────────────
 
 echo ""
