@@ -198,11 +198,11 @@ impl JotOps for StorageOps {
         _query: String,
         _limit: usize,
     ) -> Result<Vec<SuggestionHit>, McpError> {
-        // Stub: vector search requires a ruvector instance not carried in StorageOps.
-        // Wire in Phase C4 or pass an Arc<dyn Ruvector> here.
-        Err(McpError::Backend(anyhow!(
-            "search: not implemented yet (requires ruvector)"
-        )))
+        Err(McpError::InvalidArgument(
+            "search: free-form text search requires a /search endpoint backed by ruvector; \
+             add Arc<RuVector> to StorageOps and a GET /search?q= route to wire this"
+                .to_string(),
+        ))
     }
 
     // ── Blocks ───────────────────────────────────────────────────────────────
@@ -300,9 +300,12 @@ impl JotOps for StorageOps {
         &self,
         _ctx: &AuthContext,
         id: Uuid,
-        _body: MoveBlockBody,
+        body: MoveBlockBody,
     ) -> Result<BlockDto, McpError> {
-        // Stub: move logic is complex (re-index positions). Implement in follow-up.
+        self.db
+            .move_block(id, body.new_parent_id, body.new_position)
+            .await
+            .map_err(mcp_err)?;
         let block = self
             .db
             .get_block(id)
@@ -433,13 +436,23 @@ impl JotOps for StorageOps {
 
     async fn list_journal(
         &self,
-        _ctx: &AuthContext,
-        _since: DateTime<Utc>,
+        ctx: &AuthContext,
+        since: DateTime<Utc>,
     ) -> Result<Vec<JournalNoteResponse>, McpError> {
-        // Stub: no list_journal_notes in storage yet; implement in follow-up.
-        Err(McpError::Backend(anyhow!(
-            "list_journal: not implemented yet"
-        )))
+        let notes = self
+            .db
+            .list_journal_notes(ctx.identity_id, since)
+            .await
+            .map_err(mcp_err)?;
+        Ok(notes
+            .into_iter()
+            .map(|n| JournalNoteResponse {
+                note_id: n.id.to_string(),
+                board_id: n.board_id.to_string(),
+                journal_date: n.journal_date.unwrap_or_default(),
+                created: false,
+            })
+            .collect())
     }
 
     // ── Audio (blob storage) ─────────────────────────────────────────────────

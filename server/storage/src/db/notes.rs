@@ -206,6 +206,24 @@ impl Db {
         .await?;
         Ok(row.map(|r| note_from_row(&r)))
     }
+
+    pub async fn list_journal_notes(
+        &self,
+        identity: Uuid,
+        since: chrono::DateTime<Utc>,
+    ) -> Result<Vec<Note>, StorageError> {
+        let rows = sqlx::query(
+            "SELECT n.id, n.note_type, n.content, n.thumbnail, n.duration_ms, n.color, n.board_id, n.position, n.blob_key, n.size, n.created_at, n.updated_at, n.title, n.is_journal, n.journal_date, n.schema_version
+             FROM notes n JOIN boards b ON b.id = n.board_id
+             WHERE b.identity_id = ? AND n.is_journal = 1 AND n.journal_date IS NOT NULL AND n.created_at >= ?
+             ORDER BY n.journal_date DESC",
+        )
+        .bind(identity.to_string())
+        .bind(since.to_rfc3339())
+        .fetch_all(&self.0)
+        .await?;
+        Ok(rows.iter().map(note_from_row).collect())
+    }
 }
 
 #[cfg(test)]
