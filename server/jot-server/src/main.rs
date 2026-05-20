@@ -56,6 +56,15 @@ struct ServeArgs {
     /// Public base URL of this server (used in OAuth metadata). Defaults to http://<bind>.
     #[arg(long)]
     public_url: Option<String>,
+    /// Accept legacy device JWTs in addition to OAuth access tokens.
+    ///
+    /// Phase C5 migration flag: set this while clients are being migrated to
+    /// OAuth. A warning is logged for every legacy token used. Once warnings
+    /// stop, remove this flag (and eventually the device-JWT code path).
+    ///
+    /// Default: off. New deployments should NOT set this flag.
+    #[arg(long)]
+    legacy_device_tokens: bool,
 }
 
 #[tokio::main]
@@ -122,6 +131,14 @@ async fn serve(mut args: ServeArgs) -> Result<()> {
         public_url.clone(),
     )?;
 
+    if args.legacy_device_tokens {
+        tracing::warn!(
+            "legacy device JWT acceptance is ENABLED via --legacy-device-tokens; \
+             monitor logs for deprecation warnings and remove this flag once \
+             all clients have migrated to OAuth"
+        );
+    }
+
     let blobs = Arc::new(LocalStore::new(&blobs_path));
     let state = AppState::new(
         db,
@@ -133,7 +150,8 @@ async fn serve(mut args: ServeArgs) -> Result<()> {
     .with_open_registration(args.open_registration)
     .with_schema_version(schema_version)
     .with_oauth_jwt(oauth_issuer)
-    .with_public_url(public_url);
+    .with_public_url(public_url)
+    .with_legacy_device_tokens(args.legacy_device_tokens);
 
     // Auto-register a local device + identity if none stored yet
     maybe_bootstrap_local_device(&data_dir, &state, &identity_public).await?;

@@ -59,6 +59,9 @@ pub struct AppState {
     pub oauth_jwt: Option<Arc<JwtIssuer>>,
     /// Public base URL of this server instance (used in OAuth metadata).
     pub public_url: String,
+    /// When true, the Bearer layer also accepts legacy device JWTs (Phase C5
+    /// migration flag). Default false — new deployments only accept OAuth tokens.
+    pub legacy_device_tokens: bool,
 }
 
 impl AppState {
@@ -82,6 +85,7 @@ impl AppState {
             ruvector: crate::ruvector::make_default(),
             oauth_jwt: None,
             public_url: "http://127.0.0.1:3000".to_string(),
+            legacy_device_tokens: false,
         }
     }
 
@@ -102,6 +106,11 @@ impl AppState {
 
     pub fn with_schema_version(mut self, version: i64) -> Self {
         self.schema_version = version;
+        self
+    }
+
+    pub fn with_legacy_device_tokens(mut self, enabled: bool) -> Self {
+        self.legacy_device_tokens = enabled;
         self
     }
 }

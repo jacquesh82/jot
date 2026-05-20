@@ -1,21 +1,28 @@
 //! Bearer token extraction middleware.
 //!
-//! Accepts two token shapes (dual-validation, transitional):
+//! Accepts two token shapes:
 //!
 //! 1. **OAuth access token** — JWT signed by `AppState::oauth_jwt`, carries
 //!    `sub` (identity_id), `device_id`, and a `scope` claim.
 //! 2. **Legacy device JWT** — signed by `AppState::signing_key_pem`, carries
-//!    `sub` (device_id) and `identity_id`. These get a fixed legacy scope set
-//!    until Phase C5 deprecates them.
+//!    `sub` (device_id) and `identity_id`. **Only accepted when
+//!    `AppState::legacy_device_tokens` is `true`** (opt-in CLI flag
+//!    `--legacy-device-tokens`). A warning is logged on every use so operators
+//!    can track migration progress.
 //!
 //! Both paths yield an `AuthenticatedDevice` carrying the device claims (for
 //! backward compat with all existing route handlers).
+//!
+//! Phase C5: default is `legacy_device_tokens = false` — new deployments only
+//! accept OAuth tokens. Operators running mixed fleets can set
+//! `--legacy-device-tokens` temporarily while clients migrate.
 
 use crate::auth::{verify_token, DeviceClaims};
 use crate::state::AppState;
 use crate::ApiError;
 use async_trait::async_trait;
 use axum::{extract::FromRequestParts, http::request::Parts};
+use tracing::warn;
 
 pub struct AuthenticatedDevice(pub DeviceClaims);
 pub struct OptionalDevice(pub Option<DeviceClaims>);
@@ -44,8 +51,21 @@ fn try_oauth(token: &str, state: &AppState) -> Option<DeviceClaims> {
 }
 
 /// Try to validate `token` as a legacy device JWT.
+/// Returns `Some(claims)` only when `state.legacy_device_tokens` is enabled.
+/// Emits a warning on every successful legacy validation so operators can
+/// track which devices still need to migrate to OAuth.
 fn try_legacy(token: &str, state: &AppState) -> Option<DeviceClaims> {
-    verify_token(token, &state.verifying_key_pem).ok()
+    if !state.legacy_device_tokens {
+        return None;
+    }
+    let claims = verify_token(token, &state.verifying_key_pem).ok()?;
+    warn!(
+        device_id = %claims.sub,
+        identity_id = %claims.identity_id,
+        "deprecated device JWT used — migrate this client to OAuth \
+         (suppress by removing --legacy-device-tokens once all clients updated)"
+    );
+    Some(claims)
 }
 
 #[async_trait]
@@ -58,7 +78,8 @@ impl FromRequestParts<AppState> for AuthenticatedDevice {
     ) -> Result<Self, Self::Rejection> {
         let token = bearer_token(parts).ok_or(ApiError::Unauthorized)?;
 
-        // Try OAuth first, then fall back to legacy device JWT.
+        // Try OAuth first; fall back to legacy device JWT only when the
+        // --legacy-device-tokens flag is set (default: off in Phase C5).
         let claims = try_oauth(token, state)
             .or_else(|| try_legacy(token, state))
             .ok_or(ApiError::Unauthorized)?;
