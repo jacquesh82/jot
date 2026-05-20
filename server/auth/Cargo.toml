@@ -1,0 +1,27 @@
+[package]
+name = "auth"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "auth"
+
+[dependencies]
+mcp-core     = { path = "../mcp-core" }
+storage      = { path = "../storage" }
+jsonwebtoken = { version = "10", features = ["rust_crypto"] }
+ed25519-dalek = { version = "2", features = ["pkcs8", "pem"] }
+argon2       = "0.5"
+sha2         = "0.10"
+base64       = "0.22"
+rand         = "0.8"
+uuid         = { version = "1", features = ["v4"] }
+chrono       = { version = "0.4", features = ["serde"] }
+serde        = { version = "1", features = ["derive"] }
+thiserror    = "1"
+anyhow       = "1"
+url          = "2"
+
+[dev-dependencies]
+ed25519-dalek = { version = "2", features = ["pkcs8", "pem"] }
+rand = "0.8"
