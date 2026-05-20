@@ -1,0 +1,62 @@
+# syntax=docker/dockerfile:1.7
+# jot-server: serves REST API + /mcp Streamable HTTP. Embeds the SPA via rust-embed.
+
+# ── Stage 1: build the SPA so rust-embed picks it up at compile time ─────
+FROM node:20-alpine AS spa
+WORKDIR /src
+COPY clients/web/package.json clients/web/package-lock.json* clients/web/bun.lock* ./
+RUN npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+COPY clients/web/ .
+RUN npm run build
+
+# ── Stage 2: Rust build ──────────────────────────────────────────────────
+FROM rust:1-bookworm AS builder
+
+WORKDIR /src
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        pkg-config libssl-dev cmake clang \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY Cargo.toml Cargo.lock ./
+COPY shared/jot-core/Cargo.toml          shared/jot-core/Cargo.toml
+COPY shared/jot-protocol/Cargo.toml      shared/jot-protocol/Cargo.toml
+COPY server/detect/Cargo.toml            server/detect/Cargo.toml
+COPY server/storage/Cargo.toml           server/storage/Cargo.toml
+COPY server/auth/Cargo.toml              server/auth/Cargo.toml
+COPY server/api/Cargo.toml               server/api/Cargo.toml
+COPY server/mcp-core/Cargo.toml          server/mcp-core/Cargo.toml
+COPY server/jot-server/Cargo.toml        server/jot-server/Cargo.toml
+COPY clients/jot-cli/Cargo.toml          clients/jot-cli/Cargo.toml
+COPY clients/mobile-ffi/Cargo.toml       clients/mobile-ffi/Cargo.toml
+COPY clients/jot-mcp-stdio/Cargo.toml    clients/jot-mcp-stdio/Cargo.toml
+
+COPY shared  shared
+COPY server  server
+COPY clients/jot-cli         clients/jot-cli
+COPY clients/mobile-ffi      clients/mobile-ffi
+COPY clients/jot-mcp-stdio   clients/jot-mcp-stdio
+
+# Bring in the built SPA so rust-embed (server/api/src/routes/spa.rs) finds it.
+RUN mkdir -p clients/web
+COPY --from=spa /src/dist clients/web/dist
+
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/src/target \
+    cargo build --release --bin jot-server \
+    && cp target/release/jot-server /jot-server
+
+FROM debian:bookworm-slim AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates libssl3 tini wget \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 1001 --home /var/lib/jot --create-home jot
+
+COPY --from=builder /jot-server /usr/local/bin/jot-server
+
+ENV XDG_DATA_HOME=/var/lib/jot \
+    RUST_LOG=info
+USER jot
+WORKDIR /var/lib/jot
+EXPOSE 3000
+ENTRYPOINT ["/usr/bin/tini","--","/usr/local/bin/jot-server"]
+CMD ["serve","--bind","0.0.0.0:3000"]

@@ -1,0 +1,36 @@
+# syntax=docker/dockerfile:1.7
+# Two Vite builds + nginx that ALSO terminates TLS for jot.mindlog.today and
+# reverse-proxies API/MCP paths to jot-api.
+#   /        → landing site (clients/website)
+#   /demo/   → Preact SPA   (clients/web)
+#   /oauth/callback → routed to SPA so OAuth Code + PKCE flow lands in-app
+
+# ── builder: landing site (clients/website) ─────────────────────────────────
+FROM node:20-alpine AS landing
+WORKDIR /src
+COPY clients/website/package.json clients/website/package-lock.json* ./
+RUN npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+COPY clients/website/ .
+RUN npm run build
+
+# ── builder: SPA (clients/web) ──────────────────────────────────────────────
+FROM node:20-alpine AS spa
+WORKDIR /src
+COPY clients/web/package.json clients/web/package-lock.json* clients/web/bun.lock* ./
+RUN npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+COPY clients/web/ .
+RUN npm run build
+
+# ── runtime ─────────────────────────────────────────────────────────────────
+FROM nginx:1.27-alpine AS runtime
+RUN apk add --no-cache wget
+COPY deploy/str01/jot/nginx/jot-web.conf   /etc/nginx/conf.d/default.conf
+COPY deploy/str01/jot/nginx/jot-proxy.inc  /etc/nginx/jot-proxy.inc
+
+# Landing at root (includes public/ → install.sh, install.ps1, downloads/, status.html).
+COPY --from=landing /src/dist /usr/share/nginx/html
+
+# SPA under /demo/.
+COPY --from=spa /src/dist /usr/share/nginx/html/demo
+
+EXPOSE 443
