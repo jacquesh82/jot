@@ -148,17 +148,17 @@ impl JotOps for HttpOps {
         Self::map_empty(resp).await
     }
 
-    /// Search is stubbed: the `/suggestions/related` endpoint requires `note_id` or `tag`,
-    /// not a free-form query string. A proper implementation would require protocol changes.
     async fn search(
         &self,
         _: &AuthContext,
         _query: String,
         _limit: usize,
     ) -> Result<Vec<SuggestionHit>, McpError> {
-        Err(McpError::Backend(anyhow!(
-            "search: not implemented yet — /suggestions/related requires note_id or tag, not a free-form query"
-        )))
+        Err(McpError::InvalidArgument(
+            "search: free-form text search requires a /search endpoint backed by ruvector; \
+             protocol change needed before this can be wired"
+                .to_string(),
+        ))
     }
 
     // ── Blocks ───────────────────────────────────────────────────────────────
@@ -244,21 +244,13 @@ impl JotOps for HttpOps {
     }
 
     async fn get_board(&self, _: &AuthContext, id: Uuid) -> Result<BoardResponse, McpError> {
-        // GET /boards/:id is not exposed — only PATCH and DELETE exist.
-        // Stub: fetch all boards and find by id.
-        let boards: Vec<BoardResponse> = {
-            let resp = self
-                .client
-                .get(self.url("/boards"))
-                .send()
-                .await
-                .map_err(|e| McpError::Backend(e.into()))?;
-            Self::map_json(resp).await?
-        };
-        boards
-            .into_iter()
-            .find(|b| b.id == id.to_string())
-            .ok_or_else(|| McpError::NotFound(format!("board {id}")))
+        let resp = self
+            .client
+            .get(self.url(&format!("/boards/{id}")))
+            .send()
+            .await
+            .map_err(|e| McpError::Backend(e.into()))?;
+        Self::map_json(resp).await
     }
 
     async fn create_board(
@@ -317,15 +309,19 @@ impl JotOps for HttpOps {
         Self::map_json(resp).await
     }
 
-    /// List journal entries since `since`. The server has no GET /journal endpoint;
-    /// we open today's journal as a best-effort and return it.
     async fn list_journal(
         &self,
-        ctx: &AuthContext,
-        _since: chrono::DateTime<chrono::Utc>,
+        _: &AuthContext,
+        since: chrono::DateTime<chrono::Utc>,
     ) -> Result<Vec<JournalNoteResponse>, McpError> {
-        let entry = self.open_today_journal(ctx).await?;
-        Ok(vec![entry])
+        let resp = self
+            .client
+            .get(self.url("/journal"))
+            .query(&[("since", since.to_rfc3339())])
+            .send()
+            .await
+            .map_err(|e| McpError::Backend(e.into()))?;
+        Self::map_json(resp).await
     }
 
     // ── Audio (blob storage) ──────────────────────────────────────────────────

@@ -10,6 +10,7 @@ use jot_protocol::devices::{DeviceResponse, RenameBody};
 use jot_protocol::health::HealthResponse;
 use jot_protocol::identity::{IdentityResponse, UpdateNameBody};
 use jot_protocol::invites::{CreateInviteBody, InviteResponse};
+use jot_protocol::journal::JournalNoteResponse;
 use jot_protocol::link::{ConfirmLinkBody, InitLinkResponse, LinkInfoResponse, LinkStatusResponse};
 use jot_protocol::notes::{CreateNoteBody, NoteMetadata, PatchNoteBody};
 use jot_protocol::register::{RegisterBody, RegisterResponse};
@@ -39,6 +40,7 @@ use jot_protocol::{ApiErrorCode, ApiErrorResponse};
         crate::routes::identity::lookup_by_name,
         crate::routes::boards::list_boards,
         crate::routes::boards::create_board,
+        crate::routes::boards::get_board,
         crate::routes::boards::patch_board,
         crate::routes::boards::delete_board,
         crate::routes::boards::reorder_board,
@@ -64,6 +66,7 @@ use jot_protocol::{ApiErrorCode, ApiErrorResponse};
         crate::routes::devices::delete_device,
         crate::routes::devices::rename_device,
         crate::routes::export::export_data,
+        crate::routes::journal::list_journal,
     ),
     components(schemas(
         HealthResponse,
@@ -97,6 +100,7 @@ use jot_protocol::{ApiErrorCode, ApiErrorResponse};
         RenameBody,
         ApiErrorCode,
         ApiErrorResponse,
+        JournalNoteResponse,
     )),
     modifiers(&SecurityAddon),
     tags(
@@ -110,6 +114,7 @@ use jot_protocol::{ApiErrorCode, ApiErrorResponse};
         (name = "invites", description = "Invite token management"),
         (name = "devices", description = "Device management"),
         (name = "export", description = "Full data export"),
+        (name = "journal", description = "Journal entry management"),
     )
 )]
 pub struct ApiDoc;

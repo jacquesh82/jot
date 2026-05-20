@@ -69,7 +69,10 @@ fn build_router_inner() -> Router<AppState> {
         .route("/notes", get(notes::list_notes).post(notes::create_note))
         .route("/notes/titles", get(pages::list_titles))
         .route("/pages", post(pages::create_page))
-        .route("/journal", post(journal::open_journal))
+        .route(
+            "/journal",
+            get(journal::list_journal).post(journal::open_journal),
+        )
         .route("/links/reconcile-title", post(pages::reconcile_title))
         .route("/notes/shared", get(shares::get_shared_with_me))
         .route("/notes/legacy-text", get(notes::list_legacy_text_notes))
@@ -149,7 +152,9 @@ fn build_router_inner() -> Router<AppState> {
         )
         .route(
             "/boards/:id",
-            patch(boards::patch_board).delete(boards::delete_board),
+            get(boards::get_board)
+                .patch(boards::patch_board)
+                .delete(boards::delete_board),
         )
         .route("/boards/:id/reorder", patch(boards::reorder_board))
         .route(
