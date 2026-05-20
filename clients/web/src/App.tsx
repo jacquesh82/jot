@@ -5,20 +5,31 @@ import { DevicesPage } from "./components/DevicesPage";
 import { WhoamiPage } from "./components/WhoamiPage";
 import { StatsPage } from "./components/StatsPage";
 import { SharedNotesPage } from "./components/SharedNotesPage";
-import { DeviceRegister } from "./components/DeviceRegister";
+import { Login } from "./components/Login";
+import { OauthCallback } from "./components/OauthCallback";
 import { TagPage } from "./components/TagPage";
 import { JournalPage } from "./components/JournalPage";
 import { LibraryPage } from "./components/LibraryPage";
 import { NoteEditor } from "./components/NoteEditor";
 import { selectedNoteId } from "./selectedNote";
 import { loadAll as loadTitleIndex } from "./blocks/titleIndex";
+import { loadTokens } from "./auth/tokens";
 
-type RouteView = "journal" | "library" | "board" | "shared-board" | "devices" | "stats" | "whoami" | "shared" | "register" | "tag";
+type RouteView = "journal" | "library" | "board" | "shared-board" | "devices" | "stats" | "whoami" | "shared" | "login" | "oauth-callback" | "tag";
 interface Route { view: RouteView; boardId?: string; tagName?: string; journalDate?: string }
+
+/** Return true if the user has a valid OAuth session OR a legacy device JWT. */
+function isAuthenticated(): boolean {
+  const stored = loadTokens();
+  if (stored && (stored.access_token || stored.refresh_token)) return true;
+  // Fallback: legacy device JWT still in localStorage.
+  return !!localStorage.getItem("token");
+}
 
 function parseHash(): Route {
   const h = location.hash.replace(/^#\/?/, "");
-  if (h === "register") return { view: "register" };
+  if (h === "login" || h === "register") return { view: "login" };
+  if (h === "oauth-callback" || h.startsWith("oauth-callback")) return { view: "oauth-callback" };
   if (h === "devices")  return { view: "devices" };
   if (h === "stats")    return { view: "stats" };
   if (h === "whoami")   return { view: "whoami" };
@@ -33,6 +44,15 @@ function parseHash(): Route {
   return { view: "journal" };
 }
 
+/**
+ * Handle the /oauth/callback path-based redirect (OAuth server redirects to
+ * window.location.origin + "/oauth/callback"). We detect it via pathname and
+ * render OauthCallback directly, bypassing the hash router.
+ */
+function isOauthCallbackPath(): boolean {
+  return window.location.pathname === "/oauth/callback";
+}
+
 function activeRouteKey(route: Route): string {
   if (route.view === "board" && route.boardId) return `board/${route.boardId}`;
   if (route.view === "shared-board" && route.boardId) return `shared-board/${route.boardId}`;
@@ -41,6 +61,11 @@ function activeRouteKey(route: Route): string {
 }
 
 export function App() {
+  // Handle OAuth callback at /oauth/callback (path-based, not hash-based).
+  if (isOauthCallbackPath()) {
+    return <OauthCallback />;
+  }
+
   const [route, setRoute] = useState<Route>(parseHash);
   const [openNoteId, setOpenNoteId] = useState<string | null>(selectedNoteId.value);
 
@@ -60,19 +85,19 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!localStorage.getItem("token") && route.view !== "register") {
-      location.hash = "#/register";
+    if (!isAuthenticated() && route.view !== "login" && route.view !== "oauth-callback") {
+      location.hash = "#/login";
     }
   }, [route]);
 
   useEffect(() => {
-    if (localStorage.getItem("token")) {
+    if (isAuthenticated()) {
       loadTitleIndex().catch((e) => console.warn("title index load failed", e));
     }
   }, []);
 
-  if (route.view === "register" || !localStorage.getItem("token")) {
-    return <DeviceRegister />;
+  if (route.view === "login" || !isAuthenticated()) {
+    return <Login />;
   }
 
   return (

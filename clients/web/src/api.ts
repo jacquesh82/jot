@@ -3,25 +3,51 @@ import {
   encryptBekForRecipient, encryptDekForRecipient,
   getPublicKeyHex,
 } from "./crypto";
+import { ensureFresh, clearTokens, loadTokens } from "./auth/tokens";
+import { OauthConfig } from "./auth/oauth";
 
 const BASE = "";
 
-function token(): string {
-  return localStorage.getItem("token") ?? "";
-}
+// OAuth config — respects VITE_JOT_SERVER env override, otherwise same-origin.
+export const oauthCfg: OauthConfig = {
+  serverUrl: (import.meta.env.VITE_JOT_SERVER as string | undefined) ?? window.location.origin,
+  scope: "notes:read notes:write boards:read boards:write devices:read devices:write " +
+         "journal:read journal:write link:manage identity:read identity:write " +
+         "invites:manage shares:manage embeddings:manage export",
+};
 
-function authHeaders(): HeadersInit {
-  return { Authorization: `Bearer ${token()}`, "Content-Type": "application/json" };
-}
-
+/**
+ * OAuth-aware fetch wrapper.
+ *
+ * Tries OAuth first (calls ensureFresh). If not logged in via OAuth it falls
+ * back to the legacy localStorage "token" path so existing sessions continue
+ * to work until the server's --legacy-device-tokens flag is removed.
+ *
+ * On 401: clears both credential stores and redirects to /login.
+ */
 async function authedFetch(input: string, init: RequestInit = {}): Promise<Response> {
+  let bearerToken: string;
+  try {
+    bearerToken = await ensureFresh(oauthCfg);
+  } catch {
+    // Fall back to legacy device JWT (will be rejected if server has
+    // --legacy-device-tokens disabled).
+    bearerToken = localStorage.getItem("token") ?? "";
+  }
+
   const r = await fetch(input, {
     ...init,
-    headers: { ...authHeaders(), ...(init.headers ?? {}) },
+    headers: {
+      "Content-Type": "application/json",
+      ...(init.headers ?? {}),
+      Authorization: `Bearer ${bearerToken}`,
+    },
   });
+
   if (r.status === 401) {
+    clearTokens();
     localStorage.removeItem("token");
-    location.hash = "#/register";
+    location.hash = "#/login";
   }
   return r;
 }
@@ -457,8 +483,15 @@ let _wsDelay = 1000;
 let _wsStopped = false;
 const _wsListeners = new Set<(e: WsEvent) => void>();
 
+/** Synchronous best-effort token read for the WS (uses cached access token). */
+function currentAccessToken(): string {
+  const stored = loadTokens();
+  if (stored?.access_token) return stored.access_token;
+  return localStorage.getItem("token") ?? "";
+}
+
 function ensureWs(): void {
-  const tk = token();
+  const tk = currentAccessToken();
   if (!tk) return;
   // Token rotated or first connect: drop the old socket.
   if (_ws && _wsToken !== tk) {
@@ -512,7 +545,7 @@ export function wsDisconnectAll(): void {
 
 export function decodeJwt(t?: string): { sub: string; identity_id: string } | null {
   try {
-    const raw = t ?? token();
+    const raw = t ?? currentAccessToken();
     const payload = raw.split(".")[1];
     return JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
   } catch { return null; }
