@@ -1,6 +1,7 @@
 use crate::config::Config;
 use crate::error::CliError;
 use crate::identity;
+use crate::oauth;
 use jot_core::crypto::{decrypt, derive_bek, derive_dek, encrypt};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -90,6 +91,19 @@ impl JotClient {
 
     pub fn from_config() -> Self {
         Self::new(&Config::load())
+    }
+
+    /// Like `from_config` but also auto-refreshes the OAuth token if near expiry.
+    /// Falls through gracefully if no `tokens.json` exists (legacy device JWT path).
+    #[allow(dead_code)]
+    pub async fn from_config_with_refresh() -> Self {
+        let mut config = Config::load();
+        if let Ok(tokens) = oauth::load_tokens() {
+            if let Ok(fresh) = oauth::ensure_fresh(&tokens.server_url).await {
+                config.token = Some(fresh);
+            }
+        }
+        Self::new(&config)
     }
 
     fn auth_header(&self) -> Result<String, CliError> {
