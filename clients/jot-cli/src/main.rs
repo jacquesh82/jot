@@ -4,6 +4,7 @@ mod config;
 mod error;
 mod i18n;
 mod identity;
+mod oauth;
 mod onboarding;
 mod tui;
 
@@ -55,6 +56,12 @@ enum Command {
     Read {
         /// Note ID
         id: uuid::Uuid,
+    },
+    /// Login via OAuth (Authorization Code + PKCE). Opens browser for consent.
+    Login {
+        /// jot-server URL (default: from config or http://127.0.0.1:3000)
+        #[arg(long)]
+        server: Option<String>,
     },
     /// Show current identity and device (or update with --set-name/--set-lang)
     Whoami {
@@ -221,13 +228,18 @@ async fn main() -> Result<(), CliError> {
     // create-or-link before running any command that requires auth.
     let needs_auth = !matches!(
         cli.command,
-        Command::Migrate | Command::Link { .. } | Command::LinkInit | Command::LinkStatus { .. }
+        Command::Migrate
+            | Command::Link { .. }
+            | Command::LinkInit
+            | Command::LinkStatus { .. }
+            | Command::Login { .. }
     );
     if needs_auth && config::Config::load().token.is_none() {
         onboarding::ensure_authenticated().await?;
     }
 
     match cli.command {
+        Command::Login { server } => commands::login::run(server).await,
         Command::Add { text, board } => commands::add::run(text, board).await,
         Command::New { what } => commands::new::run(what).await,
         Command::List {

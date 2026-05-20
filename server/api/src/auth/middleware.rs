@@ -1,3 +1,16 @@
+//! Bearer token extraction middleware.
+//!
+//! Accepts two token shapes (dual-validation, transitional):
+//!
+//! 1. **OAuth access token** — JWT signed by `AppState::oauth_jwt`, carries
+//!    `sub` (identity_id), `device_id`, and a `scope` claim.
+//! 2. **Legacy device JWT** — signed by `AppState::signing_key_pem`, carries
+//!    `sub` (device_id) and `identity_id`. These get a fixed legacy scope set
+//!    until Phase C5 deprecates them.
+//!
+//! Both paths yield an `AuthenticatedDevice` carrying the device claims (for
+//! backward compat with all existing route handlers).
+
 use crate::auth::{verify_token, DeviceClaims};
 use crate::state::AppState;
 use crate::ApiError;
@@ -7,6 +20,34 @@ use axum::{extract::FromRequestParts, http::request::Parts};
 pub struct AuthenticatedDevice(pub DeviceClaims);
 pub struct OptionalDevice(pub Option<DeviceClaims>);
 
+/// Extract Bearer token from the Authorization header.
+fn bearer_token(parts: &Parts) -> Option<&str> {
+    parts
+        .headers
+        .get("Authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+}
+
+/// Try to validate `token` as an OAuth access token.
+/// On success, return synthetic `DeviceClaims` with `sub = device_id`
+/// and `identity_id = sub` (identity) — matching the shape route handlers expect.
+fn try_oauth(token: &str, state: &AppState) -> Option<DeviceClaims> {
+    let issuer = state.oauth_jwt.as_ref()?;
+    let claims = issuer.validate(token).ok()?;
+    Some(DeviceClaims {
+        sub: claims.device_id.to_string(),
+        identity_id: claims.sub.to_string(), // sub = identity_id in OAuth tokens
+        iat: claims.iat as usize,
+        exp: claims.exp as usize,
+    })
+}
+
+/// Try to validate `token` as a legacy device JWT.
+fn try_legacy(token: &str, state: &AppState) -> Option<DeviceClaims> {
+    verify_token(token, &state.verifying_key_pem).ok()
+}
+
 #[async_trait]
 impl FromRequestParts<AppState> for AuthenticatedDevice {
     type Rejection = ApiError;
@@ -15,19 +56,14 @@ impl FromRequestParts<AppState> for AuthenticatedDevice {
         parts: &mut Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        let auth_header = parts
-            .headers
-            .get("Authorization")
-            .and_then(|v| v.to_str().ok())
+        let token = bearer_token(parts).ok_or(ApiError::Unauthorized)?;
+
+        // Try OAuth first, then fall back to legacy device JWT.
+        let claims = try_oauth(token, state)
+            .or_else(|| try_legacy(token, state))
             .ok_or(ApiError::Unauthorized)?;
 
-        let token = auth_header
-            .strip_prefix("Bearer ")
-            .ok_or(ApiError::Unauthorized)?;
-
-        let claims = verify_token(token, &state.verifying_key_pem)?;
-
-        // Reject tokens belonging to deleted devices.
+        // Reject tokens whose device no longer exists in the DB.
         let device_id = claims.sub.parse().map_err(|_| ApiError::Unauthorized)?;
         state
             .db

@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 pub async fn run(cli_server: Option<String>) -> Result<()> {
     let cfg = crate::config::Config::load(cli_server)?;
-    let token = cfg.load_token()?;
+    let token = cfg.load_token_with_refresh().await?;
     let ops = Arc::new(crate::http_ops::HttpOps::new(
         cfg.server_url.clone(),
         token.clone(),

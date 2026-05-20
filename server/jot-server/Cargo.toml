@@ -10,6 +10,7 @@ path = "src/main.rs"
 [dependencies]
 api          = { path = "../api" }
 storage      = { path = "../storage" }
+auth         = { path = "../auth" }
 mcp-core     = { path = "../mcp-core" }
 jot-core     = { path = "../../shared/jot-core" }
 jot-protocol = { path = "../../shared/jot-protocol" }
@@ -25,6 +26,8 @@ serde        = { version = "1", features = ["derive"] }
 serde_json   = "1"
 rmcp         = { version = "1.7", features = ["transport-streamable-http-server"] }
 async-trait  = "0.1"
+url           = "2"
+jsonwebtoken = { version = "10", features = ["rust_crypto"] }
 uuid         = { version = "1", features = ["v4"] }
 chrono       = "0.4"
 base64       = "0.22"

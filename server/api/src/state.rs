@@ -1,3 +1,4 @@
+use auth::jwt::JwtIssuer;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use storage::{BlobStore, Db};
@@ -54,6 +55,10 @@ pub struct AppState {
     /// Raw 32-byte X25519 identity private key — served to the SPA so CLI and web share the same key pair.
     pub identity_privkey: [u8; 32],
     pub ruvector: Arc<dyn crate::ruvector::Ruvector>,
+    /// OAuth JWT issuer/validator (separate key from the device-JWT signing key).
+    pub oauth_jwt: Option<Arc<JwtIssuer>>,
+    /// Public base URL of this server instance (used in OAuth metadata).
+    pub public_url: String,
 }
 
 impl AppState {
@@ -75,7 +80,19 @@ impl AppState {
             schema_version: 0,
             identity_privkey,
             ruvector: crate::ruvector::make_default(),
+            oauth_jwt: None,
+            public_url: "http://127.0.0.1:3000".to_string(),
         }
+    }
+
+    pub fn with_oauth_jwt(mut self, issuer: JwtIssuer) -> Self {
+        self.oauth_jwt = Some(Arc::new(issuer));
+        self
+    }
+
+    pub fn with_public_url(mut self, url: String) -> Self {
+        self.public_url = url;
+        self
     }
 
     pub fn with_open_registration(mut self, enabled: bool) -> Self {

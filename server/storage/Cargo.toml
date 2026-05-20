@@ -12,6 +12,8 @@ aws-config = "1"
 tokio = { version = "1", features = ["fs"] }
 async-trait = "0.1"
 thiserror = "1"
+anyhow = "1"
+serde_json = "1"
 uuid = { version = "1", features = ["v4"] }
 chrono = { version = "0.4", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }

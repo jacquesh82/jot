@@ -5,6 +5,7 @@ members = [
     "shared/jot-protocol",
     "server/detect",
     "server/storage",
+    "server/auth",
     "server/api",
     "server/mcp-core",
     "server/jot-server",
