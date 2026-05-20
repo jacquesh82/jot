@@ -74,6 +74,27 @@ pub async fn create_board(
 }
 
 #[utoipa::path(
+    get,
+    path = "/boards/{id}",
+    tag = "boards",
+    security(("bearer_auth" = [])),
+    params(("id" = Uuid, Path, description = "Board ID")),
+    responses(
+        (status = 200, description = "Board", body = BoardResponse),
+        (status = 401, description = "Unauthorized"),
+        (status = 404, description = "Not found"),
+    )
+)]
+pub async fn get_board(
+    State(state): State<AppState>,
+    _auth: AuthenticatedDevice,
+    Path(id): Path<Uuid>,
+) -> Result<Json<BoardResponse>, ApiError> {
+    let board = state.db.get_board(id).await?.ok_or(ApiError::NotFound)?;
+    Ok(Json(to_response(&board)))
+}
+
+#[utoipa::path(
     patch,
     path = "/boards/{id}",
     tag = "boards",
