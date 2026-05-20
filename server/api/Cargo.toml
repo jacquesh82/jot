@@ -30,6 +30,7 @@ utoipa = { version = "4", features = ["axum_extras"] }
 utoipa-swagger-ui = { version = "7", features = ["axum"] }
 anyhow = "1"
 sha2 = "0.10"
+tracing = "0.1"
 which = "6"
 
 [dev-dependencies]
