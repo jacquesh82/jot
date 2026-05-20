@@ -28,6 +28,9 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Required by flutter_appauth: the custom-scheme portion of the
+        // OAuth redirect URI (dev.jot://oauth/callback).
+        manifestPlaceholders["appAuthRedirectScheme"] = "dev.jot"
     }
 
     buildTypes {

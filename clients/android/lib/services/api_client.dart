@@ -11,6 +11,7 @@ import '../models/identity.dart';
 import '../models/link_session.dart';
 import '../models/note.dart';
 import 'crypto.dart';
+import 'oauth.dart';
 import 'secure_storage.dart';
 
 class ApiException implements Exception {
@@ -21,16 +22,26 @@ class ApiException implements Exception {
   String toString() => 'ApiException($statusCode): $message';
 }
 
-/// Single instance of the API client used across the app. The base URL and
-/// JWT are pulled from [SecureStore] on every request through an interceptor
-/// so they can change at runtime (server switch, re-link) without rebuilding.
+/// Single instance of the API client used across the app.
+///
+/// Auth strategy (Phase C5):
+///   1. Try [JotOAuth.ensureFresh] — returns an OAuth access token.
+///   2. Fall back to the legacy device JWT stored in [SecureStore.token].
+///      This path is accepted by jot-server only when `--legacy-device-tokens`
+///      is set. It remains here so existing paired devices can still reach the
+///      server after upgrading the app but before performing OAuth login.
+///
+/// On 401, [onUnauthorized] is called (typically navigates to /onboarding).
 class ApiClient {
-  ApiClient._(this._dio);
+  ApiClient._(this._dio, this._oauth);
 
   final Dio _dio;
+  final JotOAuth? _oauth;
   void Function()? onUnauthorized;
 
   static Future<ApiClient> create() async {
+    final serverUrl = await SecureStore.serverUrl();
+
     final dio = Dio(BaseOptions(
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 30),
@@ -38,7 +49,10 @@ class ApiClient {
       contentType: 'application/json',
       headers: {'Content-Type': 'application/json'},
     ));
-    final client = ApiClient._(dio);
+
+    // Build the OAuth helper only if we have a server URL.
+    final oauth = serverUrl != null ? JotOAuth(serverUrl) : null;
+    final client = ApiClient._(dio, oauth);
 
     dio.interceptors.add(LogInterceptor(
       requestHeader: true, requestBody: true,
@@ -51,7 +65,16 @@ class ApiClient {
         if (base != null && !options.uri.hasAuthority) {
           options.baseUrl = base;
         }
-        final tok = await SecureStore.token();
+        // Try OAuth access token first; fall back to legacy device JWT.
+        String? tok;
+        if (client._oauth != null) {
+          try {
+            tok = await client._oauth!.ensureFresh();
+          } catch (_) {
+            // OAuth not configured or refresh failed — try legacy path.
+          }
+        }
+        tok ??= await SecureStore.token();
         if (tok != null && tok.isNotEmpty) {
           options.headers['Authorization'] = 'Bearer $tok';
         }
@@ -67,6 +90,10 @@ class ApiClient {
 
     return client;
   }
+
+  /// Expose the [JotOAuth] service so [OnboardingScreen] and [ProfileScreen]
+  /// can call [JotOAuth.login] / [JotOAuth.saveTokens] / [JotOAuth.clearTokens].
+  JotOAuth? get oauth => _oauth;
 
   // ── helpers ────────────────────────────────────────────────────────────────
 
