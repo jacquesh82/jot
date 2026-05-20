@@ -6,6 +6,7 @@
 //!   openapi   — dump the OpenAPI spec to stdout (same as the gen-openapi binary).
 
 mod mcp;
+mod oauth;
 mod ops;
 
 use anyhow::Result;
@@ -52,6 +53,9 @@ struct ServeArgs {
     /// Port shorthand (overrides --bind port). Kept for compatibility with old jot serve --port.
     #[arg(long)]
     port: Option<u16>,
+    /// Public base URL of this server (used in OAuth metadata). Defaults to http://<bind>.
+    #[arg(long)]
+    public_url: Option<String>,
 }
 
 #[tokio::main]
@@ -104,6 +108,20 @@ async fn serve(mut args: ServeArgs) -> Result<()> {
     let (identity_secret, identity_public) = load_or_generate_identity(&data_dir)?;
     let identity_privkey = identity_secret;
 
+    // OAuth signing key — separate from device-JWT key.
+    let oauth_key_path = data_dir.join("oauth_signing_key.pem");
+    let oauth_signing_pem = load_or_generate_keypair(&oauth_key_path)?.0;
+
+    let public_url = args
+        .public_url
+        .unwrap_or_else(|| format!("http://{}", args.bind.replace("0.0.0.0", "127.0.0.1")));
+
+    let oauth_issuer = auth::jwt::JwtIssuer::new(
+        oauth_signing_pem.as_bytes(),
+        public_url.clone(),
+        public_url.clone(),
+    )?;
+
     let blobs = Arc::new(LocalStore::new(&blobs_path));
     let state = AppState::new(
         db,
@@ -113,7 +131,9 @@ async fn serve(mut args: ServeArgs) -> Result<()> {
         identity_privkey,
     )
     .with_open_registration(args.open_registration)
-    .with_schema_version(schema_version);
+    .with_schema_version(schema_version)
+    .with_oauth_jwt(oauth_issuer)
+    .with_public_url(public_url);
 
     // Auto-register a local device + identity if none stored yet
     maybe_bootstrap_local_device(&data_dir, &state, &identity_public).await?;
@@ -125,7 +145,28 @@ async fn serve(mut args: ServeArgs) -> Result<()> {
     });
     let mcp_service = mcp::build_service(ops, state.clone());
 
-    let app = api::build_router(state.clone()).nest_service("/mcp", mcp_service);
+    let app = api::build_routes()
+        .nest_service("/mcp", mcp_service)
+        .route(
+            "/.well-known/oauth-authorization-server",
+            axum::routing::get(oauth::metadata::authorization_server),
+        )
+        .route(
+            "/.well-known/oauth-protected-resource",
+            axum::routing::get(oauth::metadata::protected_resource),
+        )
+        .route(
+            "/oauth/register",
+            axum::routing::post(oauth::register::handler),
+        )
+        .route(
+            "/oauth/authorize",
+            axum::routing::get(oauth::authorize::get).post(oauth::authorize::post),
+        )
+        .route("/oauth/token", axum::routing::post(oauth::token::handler))
+        .route("/oauth/revoke", axum::routing::post(oauth::revoke::handler))
+        .route("/login", axum::routing::post(oauth::session::login))
+        .with_state(state);
 
     let addr: SocketAddr = args.bind.parse()?;
     tracing::info!(addr = %addr, "jot-server listening");

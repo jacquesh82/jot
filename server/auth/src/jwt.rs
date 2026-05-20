@@ -22,7 +22,7 @@
 use anyhow::Result;
 use chrono::{DateTime, Duration, Utc};
 use ed25519_dalek::pkcs8::spki::EncodePublicKey;
-use ed25519_dalek::pkcs8::{DecodePrivateKey, EncodePrivateKey};
+use ed25519_dalek::pkcs8::DecodePrivateKey;
 use ed25519_dalek::SigningKey;
 use jsonwebtoken::{decode, encode, Algorithm, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
@@ -115,15 +115,13 @@ impl JwtIssuer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ed25519_dalek::pkcs8::EncodePrivateKey;
     use ed25519_dalek::SigningKey;
     use rand::rngs::OsRng;
 
     fn issuer_for_test() -> JwtIssuer {
         let key = SigningKey::generate(&mut OsRng);
-        let pem = key
-            .to_pkcs8_pem(Default::default())
-            .unwrap()
-            .to_string();
+        let pem = key.to_pkcs8_pem(Default::default()).unwrap().to_string();
         JwtIssuer::new(pem.as_bytes(), "https://jot".into(), "https://jot".into()).unwrap()
     }
 

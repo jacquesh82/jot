@@ -61,9 +61,7 @@ pub fn register(req: RegisterRequest) -> Result<RegisterOutcome> {
 
     // Phase C4: reject confidential-client registrations.
     if auth_method != "none" {
-        anyhow::bail!(
-            "only public clients (token_endpoint_auth_method=none) are supported"
-        );
+        anyhow::bail!("only public clients (token_endpoint_auth_method=none) are supported");
     }
 
     let client_id = Uuid::new_v4().to_string();
@@ -117,9 +115,7 @@ fn validate_redirect_uri(u: &str) -> Result<()> {
     let is_http_loopback = scheme == "http" && is_loopback;
     let is_custom = scheme != "http" && scheme != "https";
     if !(is_https || is_http_loopback || is_custom) {
-        anyhow::bail!(
-            "redirect_uri must be https, http loopback, or a custom scheme: {u}"
-        );
+        anyhow::bail!("redirect_uri must be https, http loopback, or a custom scheme: {u}");
     }
     Ok(())
 }

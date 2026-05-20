@@ -29,7 +29,17 @@ use axum::{
 use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
 
+/// Build the API routes as a `Router<AppState>` (no state bound yet).
+/// Use this when you need to merge additional routers before binding state.
+pub fn build_stateless() -> Router<AppState> {
+    build_router_inner()
+}
+
 pub fn build(state: AppState) -> Router {
+    build_router_inner().with_state(state)
+}
+
+fn build_router_inner() -> Router<AppState> {
     Router::new()
         .merge(SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", ApiDoc::openapi()))
         .route("/health", get(health::health))
@@ -166,5 +176,4 @@ pub fn build(state: AppState) -> Router {
         .route("/devices/:id/rename", post(devices::rename_device))
         .route("/ws", get(ws::ws_handler))
         .fallback(spa::spa_handler)
-        .with_state(state)
 }
