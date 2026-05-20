@@ -24,7 +24,7 @@ impl ClientType {
         }
     }
 
-    pub fn from_str(s: &str) -> anyhow::Result<Self> {
+    pub fn parse(s: &str) -> anyhow::Result<Self> {
         match s {
             "public" => Ok(ClientType::Public),
             "confidential" => Ok(ClientType::Confidential),
@@ -97,7 +97,7 @@ pub async fn find_client(db: &Db, id: &str) -> Result<Option<OauthClient>> {
     Ok(Some(OauthClient {
         client_id: row.get("client_id"),
         client_secret_hash: row.get("client_secret_hash"),
-        client_type: ClientType::from_str(&client_type_str)?,
+        client_type: ClientType::parse(&client_type_str)?,
         client_name: row.get("client_name"),
         redirect_uris: serde_json::from_str(&redirect_uris_str)?,
         grant_types: serde_json::from_str(&grant_types_str)?,
