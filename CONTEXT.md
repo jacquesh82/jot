@@ -1,15 +1,25 @@
 # CONTEXT — jot
 
 ## Current Task
-Phase C2 done: `server/jot-server` binary — HTTP routes + `/mcp` Streamable HTTP endpoint.
+Repo-split + MCP + OAuth chantier **terminé**. Toutes les phases A → C5
+mergées. Branche `chore/wire-stubs` câble les méthodes JotOps restantes
+(list_journal, move_block, get_board) ; `search` reste stubbé proprement
+en attendant une décision protocole sur l'endpoint `/search`.
 
 ## Key Decisions
-- `jot serve` removed from CLI; replaced by `jot-server serve` (separate binary).
-- MCP endpoint at `/mcp` backed by `mcp_core::McpServer` + `StorageOps` impl of `JotOps`.
-- Routes kept at bare paths (no `/api/v1` prefix) to avoid breaking SPA + mobile clients.
-- Auth for `/mcp`: thread-local `AuthContext` with hard-coded all-non-admin scopes until OAuth (C4).
+- Layout final : `shared/{jot-core,jot-protocol}` ; `server/{api,storage,
+  detect,mcp-core,auth,jot-server}` ; `clients/{jot-cli,jot-mcp-stdio,
+  mobile-ffi,web,android,website}`. Workspace racine virtuel unique.
+- Serveur MCP en place : endpoint `/mcp` (Streamable HTTP) dans
+  `jot-server` + binaire `jot-mcp` stdio (lancé par Claude Desktop/Code).
+- Auth OAuth 2.1 + PKCE + DCR fonctionnelle. Dual Bearer (OAuth + legacy
+  device JWT) côté serveur ; déprécation legacy gated par
+  `--legacy-device-tokens` (default off).
+- Clients tous migrés : CLI/TUI/web/Android sur OAuth Auth Code + PKCE
+  avec auto-refresh ; jot-mcp-stdio partage les tokens.
 
 ## Next Steps
-- Phase C3: `jot-mcp` stdio bridge binary (for LLM IDE integrations).
-- Phase C4: replace hard-coded MCP scopes with OAuth-derived claims.
-- Fill in stubbed JotOps methods: `search` (ruvector), `list_journal`, `move_block`.
+- Live-test du flow `jot login` browser end-to-end (SPA + Android).
+- Câbler `search` MCP via ruvector quand la décision proto est prise.
+- Après une release de monitoring : supprimer le path device JWT legacy
+  et bumper `PROTOCOL_VERSION` à `2.0`.
