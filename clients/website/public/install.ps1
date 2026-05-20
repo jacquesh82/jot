@@ -24,6 +24,7 @@ param(
     [string]$InstallDir = $env:JOT_INSTALL_DIR,
     [string]$Component  = $env:JOT_COMPONENT,
     [string]$Repo       = $env:JOT_REPO,
+    [string]$BaseUrl    = $env:JOT_BASE_URL,
     [switch]$NoModifyPath
 )
 
@@ -34,6 +35,7 @@ if (-not $Repo)       { $Repo       = 'jacquesh82/jot' }
 if (-not $Version)    { $Version    = 'latest' }
 if (-not $Component)  { $Component  = 'cli' }
 if (-not $InstallDir) { $InstallDir = Join-Path $env:LOCALAPPDATA 'Programs\jot' }
+if (-not $BaseUrl)    { $BaseUrl    = 'https://jot.mindlog.today/downloads' }
 if ($env:JOT_NO_MODIFY_PATH) { $NoModifyPath = $true }
 
 # ── Output helpers ───────────────────────────────────────────────────────────
@@ -58,18 +60,10 @@ function Detect-Arch {
 }
 
 # ── Resolve version ──────────────────────────────────────────────────────────
+# Default: keep "latest" sentinel — Install-One fetches from $BaseUrl.
+# If user passed -Version, honor it and fall through to GitHub releases.
 function Resolve-Version ([string]$tag) {
-    if ($tag -ne 'latest') { return $tag }
-    $api = "https://api.github.com/repos/$Repo/releases/latest"
-    try {
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        $resp = Invoke-RestMethod -Uri $api -UseBasicParsing -Headers @{ 'User-Agent' = 'jot-installer' }
-        if (-not $resp.tag_name) { Fail "could not parse release info from $api" }
-        return $resp.tag_name
-    }
-    catch {
-        Fail "could not resolve latest version: $_"
-    }
+    return $tag
 }
 
 # ── Expand component selection ───────────────────────────────────────────────
@@ -114,7 +108,11 @@ function Install-One ([hashtable]$entry, [string]$arch, [string]$version, [strin
         default  { Fail "no prebuilt binary for windows/$arch" }
     }
 
-    $url = "https://github.com/$Repo/releases/download/$version/$asset"
+    if ($version -eq 'latest') {
+        $url = "$BaseUrl/$asset"
+    } else {
+        $url = "https://github.com/$Repo/releases/download/$version/$asset"
+    }
     Write-Info "asset:    $asset"
     Write-Info "target:   $installDir\$binName"
 

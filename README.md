@@ -8,8 +8,9 @@ jot is a universal encrypted note system — think digital post-its. Designed to
 feel like a Unix tool: simple, composable, pipeable.
 
 - No email, no password — identity is a local UUID with a friendly name
-- Two binaries: `jot` (CLI client) and `jot-server` (API + MCP server)
-- Runs anywhere: Linux (musl), macOS, Windows
+- Three binaries: `jot` (CLI/TUI), `jot-server` (API + embedded SPA + MCP HTTP endpoint), and `jot-mcp` (stdio MCP bridge for Claude Desktop/Code)
+- OAuth 2.1 + PKCE + Dynamic Client Registration — same token shared by CLI, SPA, mobile, and the MCP bridge
+- Runs anywhere: Linux (musl), macOS, Windows; Android client (Flutter) in beta
 - Multi-user: open registration or invite-token gating
 - Board and note sharing with per-identity access control
 
@@ -53,17 +54,29 @@ jot has no email or password. Identity is generated automatically on first
 `jot-server serve` — a UUID and a cryptographic key pair stored in
 `~/.local/share/jot/`.
 
+Clients authenticate via **OAuth 2.1 Authorization Code + PKCE** with Dynamic
+Client Registration (RFC 7591). The CLI, SPA, Android app, and `jot-mcp` stdio
+bridge all share the same `tokens.json` and auto-refresh in the background.
+
 **First device** — identity is created automatically when you start the server:
 ```bash
 jot-server serve    # generates identity, registers a local device, prints token
 ```
 
+Then log a CLI/MCP client in via the browser:
+```bash
+jot login           # opens browser → OAuth consent → tokens persisted locally
+```
+
 **Linking a new device** — use the web UI (Profile → "Link a new device") or:
 ```bash
 # On the new device, open the URL shown in the browser
-# The web UI displays a QR code and a jot link <token> command to run
+# The web UI displays a QR code, a 4-digit pairing code and a jot link <token> command
 jot link <token>
 ```
+
+> Legacy device-JWT auth (pre-OAuth) is still accepted when `jot-server` is
+> started with `--legacy-device-tokens`; it will be removed in a future release.
 
 **Registration modes:**
 
@@ -206,6 +219,41 @@ No separate web server needed.
 - Profile / devices pages : set/generate friendly name, link new devices, manage invites
 - Data export to JSON (plain or AES-256-GCM encrypted with PBKDF2)
 
+## MCP server (Claude Desktop / Claude Code / Cursor)
+
+`jot-server` exposes an MCP endpoint at `POST /mcp` using the Streamable HTTP
+transport. For LLM clients that only support stdio, a thin bridge binary
+`jot-mcp` proxies stdio ↔ the HTTP endpoint and reuses the same OAuth tokens
+as the CLI.
+
+```jsonc
+// ~/.config/Claude/claude_desktop_config.json
+{
+  "mcpServers": {
+    "jot": { "command": "jot-mcp" }
+  }
+}
+```
+
+Tools exposed: `list_boards`, `get_board`, `list_notes`, `read_note`, `add_note`,
+`list_journal`, `list_todo`, `move_block`, … (see `jot-mcp --list-tools`).
+`search` is currently stubbed pending a server-side decision.
+
+## Mobile (Android, beta)
+
+A Flutter client lives under `mobile/`. Highlights:
+
+- OAuth login via `flutter_appauth` + DCR, auto-refresh
+- Offline-first cache for boards/notes (`shared_preferences` + on-disk blob cache)
+- Connection monitor with online/offline badge + graceful fallback
+- Voice notes — encrypted AAC/m4a recorded in-app, played back inline
+- Device linking via QR code, URL, 4-digit pairing code, or raw token
+
+Build & deploy to the local emulator:
+```bash
+scripts/mobile-emulator.sh up && scripts/mobile-emulator.sh deploy
+```
+
 ## TUI
 
 `jot tui` opens a Ratatui interface with keyboard navigation:
@@ -227,8 +275,10 @@ aggregations (Journal / Todo / Graph) are CLI- or SPA-only.
 
 | Command | Description |
 |---|---|
-| `jot-server serve [--bind ADDR] [--open-registration]` | Start the HTTP + MCP server |
+| `jot-server serve [--bind ADDR] [--open-registration] [--legacy-device-tokens]` | Start the HTTP + MCP server |
 | `jot-server openapi` | Dump the OpenAPI spec to stdout |
+| `jot-mcp` | Stdio MCP bridge (spawned by Claude Desktop/Code) |
+| `jot login` | OAuth Auth Code + PKCE login flow (opens browser) |
 | `jot migrate` | Apply pending DB migrations without starting the server |
 | `jot tui` | Launch the interactive TUI |
 | `jot export [--out file]` | Export all your data as JSON |
@@ -321,14 +371,17 @@ jot migrate
 
 | Component | Technology |
 |---|---|
-| Language | Rust (edition 2021) |
+| Language | Rust (edition 2021), virtual workspace `shared/` + `server/` + `clients/` |
 | HTTP framework | Axum 0.7 |
 | Database | SQLite via `sqlx` 0.8 |
 | Blob storage | Local filesystem (default) or S3-compatible |
 | Cryptography | RustCrypto — X25519, AES-256-GCM, Ed25519, HKDF |
+| Auth | OAuth 2.1 Auth Code + PKCE + DCR (RFC 7591) |
+| MCP | Streamable HTTP (`/mcp`) + stdio bridge (`jot-mcp`) |
 | CLI | Clap v4 + Ratatui TUI |
 | Web frontend | Preact 10 + Vite 6 + `@preact/signals` |
-| Web assets | `rust-embed` (SPA compiled into binary) |
+| Web assets | `rust-embed` (SPA compiled into the server binary) |
+| Mobile | Flutter (Android beta) + Rust FFI |
 
 ## Data export
 
