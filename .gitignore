@@ -25,3 +25,8 @@ spa/node_modules/
 # Cache / state from auxiliary tools
 .claude-flow/
 dist/*.apk
+
+# Pre-built release binaries served by the landing site (large, regenerated locally)
+clients/website/public/downloads/
+clients/website/dist/downloads/
+clients/website/dist.zip

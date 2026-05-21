@@ -41,6 +41,34 @@ export async function ensureClient(cfg: OauthConfig): Promise<string> {
 }
 
 /**
+ * Create a brand-new identity on the server and immediately receive an OAuth
+ * access + refresh token bound to this SPA's DCR client_id. Replaces the
+ * legacy `POST /register` → device-JWT path. Throws on 403 (invite required
+ * or registration closed) with the server's reason in the message.
+ */
+export async function signup(
+  cfg: OauthConfig,
+  inviteToken?: string,
+): Promise<TokenSet> {
+  const clientId = await ensureClient(cfg);
+  const body: Record<string, string> = { client_id: clientId, scope: cfg.scope };
+  if (inviteToken) body.invite_token = inviteToken;
+  const resp = await fetch(`${cfg.serverUrl}/oauth/signup`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!resp.ok) {
+    const { error: reason } = await resp.json().catch(() => ({ error: "unknown" }));
+    const err = new Error(reason ?? `signup failed: ${resp.status}`);
+    (err as Error & { status?: number; reason?: string }).status = resp.status;
+    (err as Error & { status?: number; reason?: string }).reason = reason;
+    throw err;
+  }
+  return resp.json() as Promise<TokenSet>;
+}
+
+/**
  * Start the OAuth login flow: generate PKCE verifier + state, store them in
  * sessionStorage, then redirect the browser to the authorization endpoint.
  */

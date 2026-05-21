@@ -136,6 +136,7 @@ main { max-width: var(--max-w); margin: 0 auto; }
 
 .hero {
   padding: 0 var(--pad-x);
+  position: relative;
 }
 
 .hero-inner {
@@ -382,7 +383,212 @@ main { max-width: var(--max-w); margin: 0 auto; }
   color: var(--text-dim);
 }
 
+/* ── Features grid ────────────────────────────────────────────────────────── */
+
+.features {
+  padding: 0 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  border-left: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+}
+
+.feature-card {
+  padding: 24px 20px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  transition: background 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.feature-card:hover { background: var(--accent-soft); }
+
+.feature-head {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text);
+  text-transform: lowercase;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.feature-num {
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.feature-body {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+
+.feature-body code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 1px 5px;
+  border-radius: 2px;
+}
+
+.feature-body em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+@media (max-width: 900px) {
+  .features-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 560px) {
+  .features-grid { grid-template-columns: 1fr; border-left: 0; }
+  .feature-card { border-right: 0; }
+}
+
+/* OS tabs left, component tabs right, aligned with the terminal width below */
+.install-tabs-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: -1px;
+  max-width: 720px;   /* match .hero-install max-width */
+}
+.install-comp .install-tab { font-size: 0.7rem; padding: 6px 10px; }
+@media (max-width: 560px) {
+  .install-tabs-row { flex-direction: column; align-items: stretch; }
+}
+
+/* ── Self-host steps ──────────────────────────────────────────────────────── */
+
+.steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+}
+
+.step {
+  padding: 18px 20px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.step-head {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--text);
+  text-transform: lowercase;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.step-num {
+  color: var(--accent);
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+
+.step-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  margin: 0;
+  overflow-x: auto;
+  color: var(--text);
+  white-space: pre;
+}
+
+.step-prompt { color: var(--accent); user-select: none; margin-right: 6px; }
+.step-comment { color: var(--text-faint); }
+
+.step-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+
+.step-hint code,
+.step-head code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.76rem;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 1px 5px;
+  border-radius: 2px;
+}
+
+.hint-block {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  color: var(--text-dim);
+  padding: 6px 4px 0;
+}
+.hint-block summary {
+  cursor: pointer;
+  color: var(--text);
+  padding: 4px 0;
+  text-transform: lowercase;
+  letter-spacing: 0.02em;
+}
+.hint-block summary::marker { color: var(--accent); }
+.hint-list {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hint-list code {
+  font-size: 0.76rem;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 1px 5px;
+  border-radius: 2px;
+}
+
 /* ── Platforms grid ───────────────────────────────────────────────────────── */
+
+.downloads-group {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-transform: lowercase;
+  letter-spacing: 0.04em;
+  color: var(--fg-dim, #888);
+  margin: 1.5rem 0 0.5rem;
+  padding: 0 0.25rem;
+}
+.downloads-group:first-of-type { margin-top: 0; }
 
 .platforms-grid {
   display: grid;

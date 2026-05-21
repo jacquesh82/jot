@@ -7,20 +7,15 @@ use jot_core::models::{Board, Device};
 use jot_protocol::register::*;
 use uuid::Uuid;
 
-#[utoipa::path(
-    post,
-    path = "/register",
-    tag = "auth",
-    request_body = RegisterBody,
-    responses(
-        (status = 200, description = "Identity and device created", body = RegisterResponse),
-        (status = 403, description = "Invite required or invalid")
-    )
-)]
-pub async fn register(
-    State(state): State<AppState>,
-    Json(body): Json<RegisterBody>,
-) -> Result<Json<RegisterResponse>, ApiError> {
+/// Validate registration prerequisites (open_registration or invite token) and
+/// create a fresh identity + device + default board. Returns the new IDs.
+///
+/// Shared by `POST /register` (legacy device JWT) and `POST /oauth/signup`
+/// (OAuth access+refresh) so both surfaces stay in sync.
+pub async fn create_user(
+    state: &AppState,
+    body: &RegisterBody,
+) -> Result<(Uuid, Uuid), ApiError> {
     if !state.open_registration {
         match &body.invite_token {
             None => return Err(ApiError::Forbidden("invite_required".to_string())),
@@ -74,6 +69,25 @@ pub async fn register(
         .insert_board(&default_board)
         .await
         .map_err(|e| ApiError::Internal(e.to_string()))?;
+
+    Ok((identity_id, device_id))
+}
+
+#[utoipa::path(
+    post,
+    path = "/register",
+    tag = "auth",
+    request_body = RegisterBody,
+    responses(
+        (status = 200, description = "Identity and device created", body = RegisterResponse),
+        (status = 403, description = "Invite required or invalid")
+    )
+)]
+pub async fn register(
+    State(state): State<AppState>,
+    Json(body): Json<RegisterBody>,
+) -> Result<Json<RegisterResponse>, ApiError> {
+    let (identity_id, device_id) = create_user(&state, &body).await?;
 
     let claims = make_claims(&device_id.to_string(), &identity_id.to_string());
     let jwt = sign_token(&claims, &state.signing_key_pem)

@@ -182,6 +182,7 @@ async fn serve(mut args: ServeArgs) -> Result<()> {
             axum::routing::get(oauth::authorize::get).post(oauth::authorize::post),
         )
         .route("/oauth/token", axum::routing::post(oauth::token::handler))
+        .route("/oauth/signup", axum::routing::post(oauth::signup::handler))
         .route("/oauth/revoke", axum::routing::post(oauth::revoke::handler))
         .route("/login", axum::routing::post(oauth::session::login))
         .with_state(state);

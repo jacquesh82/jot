@@ -15,10 +15,11 @@
 #   all      all three
 #
 # Env vars:
-#   JOT_VERSION       release tag to install (default: latest)
+#   JOT_VERSION       release tag to install from GitHub (default: latest from website)
 #   JOT_INSTALL_DIR   install dir (default: first writable of ~/.local/bin, /usr/local/bin)
 #   JOT_COMPONENT     same as --component (default: cli)
-#   JOT_REPO          repo slug (default: jacquesh82/jot)
+#   JOT_REPO          repo slug (default: jacquesh82/jot) — only used when --version is set
+#   JOT_BASE_URL      override download base (default: https://jot.mindlog.today/downloads)
 #   JOT_NO_MODIFY_PATH  if set, skip PATH hint
 
 set -eu
@@ -27,6 +28,7 @@ REPO="${JOT_REPO:-jacquesh82/jot}"
 VERSION="${JOT_VERSION:-latest}"
 INSTALL_DIR="${JOT_INSTALL_DIR:-}"
 COMPONENT="${JOT_COMPONENT:-cli}"
+BASE_URL="${JOT_BASE_URL:-https://jot.mindlog.today/downloads}"
 
 # ── Output helpers (color if tty) ────────────────────────────────────────────
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
@@ -121,15 +123,11 @@ http_get_text() {
   fi
 }
 
-# ── Resolve latest version from GitHub API ───────────────────────────────────
+# ── Resolve version ──────────────────────────────────────────────────────────
+# Default: keep "latest" sentinel — install_one() will fetch from $BASE_URL.
+# If user passed --version, honor that and download from GitHub releases.
 resolve_version() {
-  if [ "$VERSION" != "latest" ]; then echo "$VERSION"; return; fi
-  api="https://api.github.com/repos/$REPO/releases/latest"
-  tag=$(http_get_text "$api" 2>/dev/null \
-    | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
-    | head -n1)
-  [ -n "$tag" ] || fail "could not resolve latest version from $api"
-  echo "$tag"
+  echo "$VERSION"
 }
 
 # ── Pick install dir ─────────────────────────────────────────────────────────
@@ -194,7 +192,11 @@ install_one() {
   esac
 
   asset="${asset_prefix}-${os}-${arch}"
-  url="https://github.com/$REPO/releases/download/$version/$asset"
+  if [ "$version" = "latest" ]; then
+    url="$BASE_URL/$asset"
+  else
+    url="https://github.com/$REPO/releases/download/$version/$asset"
+  fi
 
   info "asset:    $C_BOLD$asset$C_RESET"
   info "target:   $C_BOLD$install_dir/$bin_name$C_RESET"

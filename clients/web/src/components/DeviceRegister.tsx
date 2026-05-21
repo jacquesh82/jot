@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { BookOpen, RefreshCw, Link, Hash } from "lucide-react";
-import { getLinkByCode, getLinkStatus, registerPubkey } from "../api";
+import { getLinkByCode, getLinkStatus, registerPubkey, oauthCfg } from "../api";
+import { signup } from "../auth/oauth";
+import { saveTokens } from "../auth/tokens";
 import { QrCode } from "./QrCode";
 import { t } from "../i18n";
 
@@ -42,39 +44,23 @@ export function DeviceRegister() {
   async function attemptRegister(invite?: string) {
     setInviteError(null);
     try {
-      const body: Record<string, string> = {};
-      if (invite) body.invite_token = invite;
-
-      const r = await fetch(`${BASE}/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-
-      if (r.ok) {
-        const { jwt } = await r.json();
-        localStorage.setItem("token", jwt);
-        await registerPubkey();
-        location.hash = "#/";
-        return;
-      }
-
-      const { error: reason } = await r.json().catch(() => ({ error: "unknown" }));
-
-      if (r.status === 403) {
-        if (reason === "invite_required") {
-          setMode(invite ? "invite_required" : "invite_required");
+      const tokens = await signup(oauthCfg, invite);
+      saveTokens(tokens);
+      await registerPubkey();
+      location.hash = "#/";
+    } catch (e) {
+      const err = e as Error & { status?: number; reason?: string };
+      if (err.status === 403) {
+        if (err.reason === "invite_required") {
+          setMode("invite_required");
           if (invite) setInviteError("Invite token invalide ou révoqué.");
         } else {
           setMode("registration_closed");
         }
       } else {
-        setError(`Erreur: ${reason}`);
+        setError(`Erreur: ${err.message ?? String(e)}`);
         setMode("invite_required");
       }
-    } catch (e) {
-      setError(String(e));
-      setMode("invite_required");
     }
   }
 

@@ -2,22 +2,36 @@ import './style.css'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
-gsap.registerPlugin(ScrollTrigger)
+gsap.registerPlugin(ScrollTrigger);
+
 
 const REPO = 'jacquesh82/jot'
 
 // Short install URL — convention `<domain>/install.sh` (cf. bun.sh, deno.land, rustup.rs).
 // The site is served from jot.mindlog.today; the script detects OS/arch and downloads
 // the matching GitHub release asset.
-const COMMANDS = {
-  unix: 'curl -fsSL jot.mindlog.today/install.sh | sh',
-  windows: 'irm jot.mindlog.today/install.ps1 | iex',
-}
 const PROMPTS = { unix: '$', windows: '>' }
 
 let currentOs = 'unix'
+let currentComponent = 'cli'
+
+function buildCommand(os, component) {
+  if (os === 'unix') {
+    const base = 'curl -fsSL jot.mindlog.today/install.sh | sh'
+    return component === 'cli' ? base : `${base} -s -- --component ${component}`
+  }
+  const base = 'irm jot.mindlog.today/install.ps1 | iex'
+  return component === 'cli' ? base : `$env:JOT_COMPONENT='${component}'; ${base}`
+}
+
+const COMMANDS = new Proxy({}, { get: (_, os) => buildCommand(os, currentComponent) })
 const cmdEl = document.querySelector('.install-text')
 const promptEl = document.getElementById('installPrompt')
+
+// Always show the command immediately — the GSAP typewriter (further down) only
+// runs when the user has no reduced-motion preference, so this guarantees the
+// command is visible on every machine.
+if (cmdEl) cmdEl.textContent = COMMANDS[currentOs]
 
 // ── Nav scroll border ────────────────────────────────────────────────────────
 window.addEventListener('scroll', () => {
@@ -25,19 +39,35 @@ window.addEventListener('scroll', () => {
 }, { passive: true })
 
 // ── OS tabs ──────────────────────────────────────────────────────────────────
-const tabs = document.querySelectorAll('.install-tab')
-tabs.forEach((tab) => {
+const osTabs = document.querySelectorAll('.install-tab[data-os]')
+osTabs.forEach((tab) => {
   tab.addEventListener('click', () => {
     const os = tab.dataset.os
     if (os === currentOs) return
     currentOs = os
-    tabs.forEach((t) => {
+    osTabs.forEach((t) => {
       const active = t === tab
       t.classList.toggle('active', active)
       t.setAttribute('aria-selected', String(active))
     })
     promptEl.textContent = PROMPTS[os]
     typeCommand(COMMANDS[os], 0.6)
+  })
+})
+
+// ── Component tabs (cli / server / mcp / all) ────────────────────────────────
+const compTabs = document.querySelectorAll('.install-tab[data-component]')
+compTabs.forEach((tab) => {
+  tab.addEventListener('click', () => {
+    const comp = tab.dataset.component
+    if (comp === currentComponent) return
+    currentComponent = comp
+    compTabs.forEach((t) => {
+      const active = t === tab
+      t.classList.toggle('active', active)
+      t.setAttribute('aria-selected', String(active))
+    })
+    typeCommand(COMMANDS[currentOs], 0.5)
   })
 })
 
@@ -106,17 +136,6 @@ async function loadReleaseInfo() {
     const platformsEl = document.querySelector('[data-stat="platforms"]')
     if (platformsEl) platformsEl.textContent = String((data.assets || []).length)
 
-    const byName = Object.fromEntries((data.assets || []).map((a) => [a.name, a]))
-    document.querySelectorAll('[data-asset]').forEach((card) => {
-      const asset = byName[card.dataset.asset]
-      const sizeEl = card.querySelector('[data-size]')
-      if (asset) {
-        if (sizeEl) sizeEl.textContent = fmtSize(asset.size)
-        card.href = asset.browser_download_url
-      } else if (sizeEl && sizeEl.textContent === '—') {
-        sizeEl.textContent = 'soon'
-      }
-    })
   } catch (err) {
     console.warn('GitHub release fetch failed:', err)
     document.querySelectorAll('[data-stat]').forEach((el) => {
@@ -125,7 +144,28 @@ async function loadReleaseInfo() {
   }
 }
 
+// Resolve sizes for the locally-hosted /downloads/<asset> files via HEAD.
+async function loadLocalSizes() {
+  const cards = document.querySelectorAll('[data-asset]')
+  const platformsEl = document.querySelector('[data-stat="platforms"]')
+  if (platformsEl && platformsEl.textContent === '…') platformsEl.textContent = String(cards.length)
+  await Promise.all(
+    [...cards].map(async (card) => {
+      const sizeEl = card.querySelector('[data-size]')
+      try {
+        const res = await fetch(card.href, { method: 'HEAD' })
+        const len = res.headers.get('content-length')
+        if (sizeEl && len) sizeEl.textContent = fmtSize(Number(len))
+        else if (sizeEl) sizeEl.textContent = '—'
+      } catch {
+        if (sizeEl) sizeEl.textContent = '—'
+      }
+    })
+  )
+}
+
 loadReleaseInfo()
+loadLocalSizes()
 
 // ── GSAP — Terminal Brutaliste animations ────────────────────────────────────
 

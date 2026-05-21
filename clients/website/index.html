@@ -18,7 +18,11 @@
         <span class="nav-logo">jot</span>
         <div class="nav-links">
           <a class="nav-link" href="#install">install</a>
+          <a class="nav-link" href="#features">features</a>
+          <a class="nav-link" href="#selfhost">self-host</a>
           <a class="nav-link" href="#downloads">downloads</a>
+          <a class="nav-link" href="/demo">demo</a>
+          <a class="nav-link" href="/status">status</a>
           <a class="nav-link" href="https://github.com/jacquesh82/jot" target="_blank" rel="noopener">
             github
             <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
@@ -38,9 +42,17 @@
             <span>ENCRYPTED</span><span class="sep">·</span><span>ANONYMOUS</span><span class="sep">·</span><span>ONE&nbsp;BINARY</span>
           </p>
 
-          <div class="install-tabs" role="tablist" aria-label="Install platform">
-            <button class="install-tab active" role="tab" data-os="unix" aria-selected="true">linux / macOS</button>
-            <button class="install-tab" role="tab" data-os="windows" aria-selected="false">windows</button>
+          <div class="install-tabs-row">
+            <div class="install-tabs" role="tablist" aria-label="Install platform">
+              <button class="install-tab active" role="tab" data-os="unix" aria-selected="true">linux / macOS</button>
+              <button class="install-tab" role="tab" data-os="windows" aria-selected="false">windows</button>
+            </div>
+            <div class="install-tabs install-comp" role="tablist" aria-label="Install component">
+              <button class="install-tab active" role="tab" data-component="cli" aria-selected="true">cli</button>
+              <button class="install-tab" role="tab" data-component="server" aria-selected="false">server</button>
+              <button class="install-tab" role="tab" data-component="mcp" aria-selected="false">mcp</button>
+              <button class="install-tab" role="tab" data-component="all" aria-selected="false">all</button>
+            </div>
           </div>
           <div class="hero-install">
             <span class="install-prompt" id="installPrompt">$</span>
@@ -59,63 +71,221 @@
           <p class="hero-hint">→ one command. one binary. zero setup.</p>
 
           <ul class="clients" aria-label="Available surfaces">
-            <li><span class="client-key">CLI</span><span class="client-val">jot add · list · share</span></li>
+            <li><span class="client-key">CLI</span><span class="client-val">jot add · list · share · login</span></li>
             <li><span class="client-key">TUI</span><span class="client-val">jot tui</span></li>
-            <li><span class="client-key">API</span><span class="client-val">REST + WebSocket</span></li>
+            <li><span class="client-key">API</span><span class="client-val">REST + WebSocket · OAuth 2.1 + PKCE</span></li>
             <li><span class="client-key">SPA</span><span class="client-val">localhost:3000</span></li>
+            <li><span class="client-key">MCP</span><span class="client-val">/mcp HTTP + jot-mcp stdio</span></li>
             <li><span class="client-key">Android</span><span class="client-val">Flutter + FFI <span class="badge-soft">beta</span></span></li>
-            <li><span class="client-key">iOS</span><span class="client-val">soon</span></li>
           </ul>
         </div>
         <hr class="rule" aria-hidden="true" />
         <ul class="hero-stats" aria-label="Project stats">
-          <li><span class="stat-key">ver</span> <span class="stat-val" data-stat="version">…</span></li>
+          <li><span class="stat-key">ver</span> <span class="stat-val" data-stat="version">v0.1.0</span></li>
           <li><span class="stat-key">license</span> <span class="stat-val">MIT</span></li>
-          <li><span class="stat-key">released</span> <span class="stat-val" data-stat="released">…</span></li>
+          <li><span class="stat-key">released</span> <span class="stat-val" data-stat="released">2026-05-20</span></li>
           <li><span class="stat-key">deps</span> <span class="stat-val">0</span></li>
-          <li><span class="stat-key">platforms</span> <span class="stat-val" data-stat="platforms">…</span></li>
+          <li><span class="stat-key">platforms</span> <span class="stat-val" data-stat="platforms">10</span></li>
         </ul>
+        <hr class="rule" aria-hidden="true" />
+      </section>
+
+      <section class="features" id="features">
+        <div class="section-head">
+          <h2 class="section-title"><span class="section-num">§01</span> what it does</h2>
+          <p class="section-sub">universal encrypted notes. think digital post-its for hackers.</p>
+        </div>
+        <hr class="rule" aria-hidden="true" />
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <header class="feature-head"><span class="feature-num">01</span> end-to-end encrypted</header>
+            <p class="feature-body">AES-256-GCM per-note DEKs, X25519 key wrapping, HKDF-SHA-256. The server stores ciphertext only — your private key never leaves the device.</p>
+          </article>
+
+          <article class="feature-card">
+            <header class="feature-head"><span class="feature-num">02</span> no email, no password</header>
+            <p class="feature-body">Identity is a local UUID + Ed25519 keypair generated on first run. Pair new devices with a QR code, a 4-digit code, or <code>jot link &lt;token&gt;</code>.</p>
+          </article>
+
+          <article class="feature-card">
+            <header class="feature-head"><span class="feature-num">03</span> CLI · TUI · SPA · mobile</header>
+            <p class="feature-body">One binary serves the REST API <em>and</em> embeds the Preact web app. Drive it from the shell, the terminal UI, the browser, or the Android client.</p>
+          </article>
+
+          <article class="feature-card">
+            <header class="feature-head"><span class="feature-num">04</span> blocks &amp; backlinks</header>
+            <p class="feature-body">Notes are block trees with <code>[[note]]</code>, <code>((block))</code> and <code>#tag</code> references. Journal view groups by day; todo view aggregates checkboxes; graph view renders backlinks.</p>
+          </article>
+
+          <article class="feature-card">
+            <header class="feature-head"><span class="feature-num">05</span> mcp-native</header>
+            <p class="feature-body">Built-in MCP server at <code>POST /mcp</code> plus the <code>jot-mcp</code> stdio bridge. Claude Desktop, Claude Code and Cursor read &amp; write your notes via OAuth.</p>
+          </article>
+
+          <article class="feature-card">
+            <header class="feature-head"><span class="feature-num">06</span> oauth 2.1 + pkce</header>
+            <p class="feature-body">Authorization Code + PKCE + Dynamic Client Registration. Same <code>tokens.json</code> shared between CLI, SPA, mobile and the MCP bridge — auto-refresh built in.</p>
+          </article>
+
+          <article class="feature-card">
+            <header class="feature-head"><span class="feature-num">07</span> share what you want</header>
+            <p class="feature-body">Per-note, per-board or per-block sharing with read / write / delete permissions. Recent contacts as quick-pick chips. Invites are one-shot tokens — no email required.</p>
+          </article>
+
+          <article class="feature-card">
+            <header class="feature-head"><span class="feature-num">08</span> runs anywhere, owns nothing</header>
+            <p class="feature-body">SQLite + local blobs by default, S3-compatible (R2/MinIO/AWS) optional. Static musl binaries for Linux, native for macOS, Windows. Zero runtime deps.</p>
+          </article>
+        </div>
+
+        <hr class="rule" aria-hidden="true" />
+        <p class="platforms-note">stack — Rust · Axum · SQLite · RustCrypto · Preact · Flutter</p>
+        <hr class="rule" aria-hidden="true" />
+      </section>
+
+      <section class="features" id="selfhost">
+        <div class="section-head">
+          <h2 class="section-title"><span class="section-num">§02</span> self-host the server</h2>
+          <p class="section-sub">one binary. sqlite + local blobs. zero deps. own your notes.</p>
+        </div>
+        <hr class="rule" aria-hidden="true" />
+
+        <ol class="steps">
+          <li class="step">
+            <header class="step-head"><span class="step-num">01</span> install <code>jot-server</code></header>
+            <pre class="step-code"><span class="step-prompt">$</span> curl -fsSL jot.mindlog.today/install.sh | sh -s -- --component server</pre>
+            <p class="step-hint">Windows : <code>$env:JOT_COMPONENT='server'; irm jot.mindlog.today/install.ps1 | iex</code></p>
+          </li>
+
+          <li class="step">
+            <header class="step-head"><span class="step-num">02</span> start it</header>
+            <pre class="step-code"><span class="step-prompt">$</span> jot-server serve --bind 0.0.0.0:3000</pre>
+            <p class="step-hint">Generates an X25519 identity + Ed25519 keypair in <code>~/.local/share/jot/</code>, applies migrations, prints the local device token. Add <code>--open-registration</code> for a public instance.</p>
+          </li>
+
+          <li class="step">
+            <header class="step-head"><span class="step-num">03</span> open the SPA &amp; log a client in</header>
+            <pre class="step-code"><span class="step-prompt">$</span> open http://localhost:3000        <span class="step-comment"># register via QR or invite</span>
+<span class="step-prompt">$</span> jot login --server http://localhost:3000   <span class="step-comment"># OAuth + PKCE</span></pre>
+            <p class="step-hint">The CLI, TUI and <code>jot-mcp</code> share <code>~/.config/jot/tokens.json</code> with auto-refresh.</p>
+          </li>
+
+          <li class="step">
+            <header class="step-head"><span class="step-num">04</span> wire Claude Desktop / Code (optional)</header>
+            <pre class="step-code"><span class="step-comment"># ~/.config/Claude/claude_desktop_config.json</span>
+{
+  "mcpServers": {
+    "jot": { "command": "jot-mcp" }
+  }
+}</pre>
+            <p class="step-hint">The bridge proxies stdio ↔ <code>POST /mcp</code> and reuses your OAuth tokens. Tools exposed : <code>list_boards</code>, <code>read_note</code>, <code>add_note</code>, <code>list_journal</code>, <code>list_todo</code>, …</p>
+          </li>
+
+          <li class="step">
+            <header class="step-head"><span class="step-num">05</span> add another device</header>
+            <pre class="step-code"><span class="step-prompt">$</span> jot link-init                  <span class="step-comment"># prints token + 4-digit code + QR URL</span>
+<span class="step-prompt">$</span> jot link &lt;token&gt;               <span class="step-comment"># on the new device</span></pre>
+            <p class="step-hint">Or scan the QR from the SPA / Android app. The new device fetches the private key over the authenticated channel so end-to-end encryption stays seamless.</p>
+          </li>
+        </ol>
+
+        <hr class="rule" aria-hidden="true" />
+
+        <details class="hint-block">
+          <summary>advanced — environment &amp; storage</summary>
+          <ul class="hint-list">
+            <li><code>JOT_STORAGE=local</code> (default) — blobs under <code>~/.local/share/jot/blobs/</code></li>
+            <li><code>JOT_STORAGE=s3</code> + standard <code>AWS_*</code> env — Cloudflare R2, MinIO, AWS S3</li>
+            <li><code>--legacy-device-tokens</code> — keep the pre-OAuth device JWT path alive during migration</li>
+            <li><code>jot migrate</code> — apply pending migrations without starting the server</li>
+            <li><code>jot-server openapi &gt; openapi.json</code> — dump the OpenAPI 3 spec</li>
+          </ul>
+        </details>
         <hr class="rule" aria-hidden="true" />
       </section>
 
       <section class="downloads" id="downloads">
         <div class="section-head">
-          <h2 class="section-title"><span class="section-num">§01</span> downloads</h2>
+          <h2 class="section-title"><span class="section-num">§03</span> downloads</h2>
           <p class="section-sub">pre-built static binaries. pick a target.</p>
         </div>
         <hr class="rule" aria-hidden="true" />
+        <h3 class="downloads-group">jot — CLI / TUI</h3>
         <div class="platforms-grid">
-          <a class="platform-card" data-asset="jot-linux-x86_64" href="https://github.com/jacquesh82/jot/releases/latest/download/jot-linux-x86_64" download>
+          <a class="platform-card" data-asset="jot-linux-x86_64" href="/downloads/jot-linux-x86_64" download>
             <span class="platform-os">linux</span>
             <span class="platform-arch">x86_64 · musl · <span data-size>—</span></span>
             <span class="platform-cta">download ↓</span>
           </a>
-          <a class="platform-card" data-asset="jot-linux-aarch64" href="https://github.com/jacquesh82/jot/releases/latest/download/jot-linux-aarch64" download>
+          <a class="platform-card" data-asset="jot-linux-aarch64" href="/downloads/jot-linux-aarch64" download>
             <span class="platform-os">linux</span>
             <span class="platform-arch">arm64 · musl · <span data-size>—</span></span>
             <span class="platform-cta">download ↓</span>
           </a>
-          <a class="platform-card" data-asset="jot-windows-x86_64.exe" href="https://github.com/jacquesh82/jot/releases/latest/download/jot-windows-x86_64.exe" download>
+          <a class="platform-card" data-asset="jot-windows-x86_64.exe" href="/downloads/jot-windows-x86_64.exe" download>
             <span class="platform-os">windows</span>
             <span class="platform-arch">x86_64 · .exe · <span data-size>—</span></span>
             <span class="platform-cta">download ↓</span>
           </a>
-          <a class="platform-card platform-beta" data-asset="jot-android-arm64.apk" href="https://github.com/jacquesh82/jot/releases/latest" target="_blank" rel="noopener">
+          <a class="platform-card platform-beta" data-asset="jot-android-debug.apk" href="/downloads/jot-android-debug.apk" download>
             <span class="platform-os">android <span class="badge">beta</span></span>
-            <span class="platform-arch">arm64 · .apk · <span data-size>soon</span></span>
+            <span class="platform-arch">arm64 · .apk · <span data-size>—</span></span>
+            <span class="platform-cta">download ↓</span>
+          </a>
+        </div>
+
+        <h3 class="downloads-group">jot-server — API + SPA + MCP</h3>
+        <div class="platforms-grid">
+          <a class="platform-card" data-asset="jot-server-linux-x86_64" href="/downloads/jot-server-linux-x86_64" download>
+            <span class="platform-os">linux</span>
+            <span class="platform-arch">x86_64 · musl · <span data-size>—</span></span>
+            <span class="platform-cta">download ↓</span>
+          </a>
+          <a class="platform-card" data-asset="jot-server-linux-aarch64" href="/downloads/jot-server-linux-aarch64" download>
+            <span class="platform-os">linux</span>
+            <span class="platform-arch">arm64 · musl · <span data-size>—</span></span>
+            <span class="platform-cta">download ↓</span>
+          </a>
+          <a class="platform-card" data-asset="jot-server-windows-x86_64.exe" href="/downloads/jot-server-windows-x86_64.exe" download>
+            <span class="platform-os">windows</span>
+            <span class="platform-arch">x86_64 · .exe · <span data-size>—</span></span>
+            <span class="platform-cta">download ↓</span>
+          </a>
+        </div>
+
+        <h3 class="downloads-group">jot-mcp — stdio MCP bridge</h3>
+        <div class="platforms-grid">
+          <a class="platform-card" data-asset="jot-mcp-linux-x86_64" href="/downloads/jot-mcp-linux-x86_64" download>
+            <span class="platform-os">linux</span>
+            <span class="platform-arch">x86_64 · musl · <span data-size>—</span></span>
+            <span class="platform-cta">download ↓</span>
+          </a>
+          <a class="platform-card" data-asset="jot-mcp-linux-aarch64" href="/downloads/jot-mcp-linux-aarch64" download>
+            <span class="platform-os">linux</span>
+            <span class="platform-arch">arm64 · musl · <span data-size>—</span></span>
+            <span class="platform-cta">download ↓</span>
+          </a>
+          <a class="platform-card" data-asset="jot-mcp-windows-x86_64.exe" href="/downloads/jot-mcp-windows-x86_64.exe" download>
+            <span class="platform-os">windows</span>
+            <span class="platform-arch">x86_64 · .exe · <span data-size>—</span></span>
             <span class="platform-cta">download ↓</span>
           </a>
         </div>
         <hr class="rule" aria-hidden="true" />
-        <p class="platforms-note">or build from source — <code>cargo build --release -p cli</code></p>
+        <p class="platforms-note">or build from source — <code>cargo build --release</code></p>
         <hr class="rule" aria-hidden="true" />
       </section>
     </main>
 
     <footer class="footer">
       <div class="footer-inner">
-        <span class="footer-left"><span class="footer-logo">jot</span> · MIT · v0.4.1</span>
+        <span class="footer-left"><span class="footer-logo">jot</span> · MIT · v0.1.0</span>
         <span class="footer-right">
+          <a href="/demo">demo</a>
+          <span class="sep">·</span>
+          <a href="/status">status</a>
+          <span class="sep">·</span>
           <a href="https://github.com/jacquesh82/jot" target="_blank" rel="noopener">source</a>
           <span class="sep">·</span>
           <a href="https://github.com/jacquesh82/jot/issues" target="_blank" rel="noopener">issues</a>

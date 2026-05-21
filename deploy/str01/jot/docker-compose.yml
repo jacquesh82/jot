@@ -1,0 +1,67 @@
+# jot stack — fully isolated from ttx-enterprise.
+# - Own bridge network (jot-net), NOT attached to enterprise_ttx-net.
+# - Own named volume (jot-data).
+# - Own TLS termination inside jot-web; publishes 127.0.0.1:9443 only
+#   (the host-level edge-sni router reaches it via loopback).
+
+name: jot
+
+services:
+  jot-api:
+    image: jot-api:current
+    build:
+      context: ../../..
+      dockerfile: deploy/str01/jot/Dockerfile.api
+    container_name: jot-api
+    restart: unless-stopped
+    environment:
+      RUST_LOG: ${RUST_LOG:-info,sqlx=warn,tower_http=info}
+      JOT_PUBLIC_BASE_URL: ${JOT_PUBLIC_BASE_URL:-https://jot.mindlog.today}
+    command:
+      - serve
+      - --bind=0.0.0.0:3000
+      - --db=/var/lib/jot/jot.db
+      - --blobs=/var/lib/jot/blobs
+      - --public-url=${JOT_PUBLIC_BASE_URL:-https://jot.mindlog.today}
+      - --open-registration
+    volumes:
+      - jot-data:/var/lib/jot
+    networks: [jot-net]
+    healthcheck:
+      test: ["CMD","wget","-qO-","http://127.0.0.1:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  jot-web:
+    image: jot-web:current
+    build:
+      context: ../../..
+      dockerfile: deploy/str01/jot/Dockerfile.web
+    container_name: jot-web
+    restart: unless-stopped
+    depends_on:
+      jot-api:
+        condition: service_started
+    ports:
+      # Loopback-only: only the host edge can reach us.
+      - "127.0.0.1:9443:443"
+    volumes:
+      # Read-only Let's Encrypt mount — only this stack's cert is used.
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    networks: [jot-net]
+    healthcheck:
+      test: ["CMD","wget","--no-check-certificate","-qO-","https://127.0.0.1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  jot-data:
+    name: jot-data
+
+networks:
+  # Internal-only network. Explicitly NOT attached to enterprise_ttx-net.
+  jot-net:
+    driver: bridge
