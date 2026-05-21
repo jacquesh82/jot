@@ -23,6 +23,7 @@ services:
       - --db=/var/lib/jot/jot.db
       - --blobs=/var/lib/jot/blobs
       - --public-url=${JOT_PUBLIC_BASE_URL:-https://jot.mindlog.today}
+      - --open-registration
     volumes:
       - jot-data:/var/lib/jot
     networks: [jot-net]

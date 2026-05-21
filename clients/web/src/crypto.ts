@@ -33,7 +33,15 @@ let _rawPrivKeyCache: Uint8Array | null = null;
 async function getKeyPair(): Promise<CryptoKeyPair> {
   if (_keyPairCache) return _keyPairCache;
 
-  const tok = localStorage.getItem("token") ?? "";
+  const { ensureFresh } = await import("./auth/tokens");
+  const { oauthCfg } = await import("./api");
+  let tok = "";
+  try {
+    tok = await ensureFresh(oauthCfg);
+  } catch {
+    // Fallback for any session still pinned to the legacy device-JWT path.
+    tok = localStorage.getItem("token") ?? "";
+  }
   const r = await fetch("/identity/me/privkey", {
     headers: { Authorization: `Bearer ${tok}` },
   });
